@@ -6,6 +6,7 @@ use App\Http\Controllers\Api\PendaftaranPelatihanController;
 use App\Http\Controllers\Api\MateriController;
 use App\Http\Controllers\Api\PelatihanController;
 use App\Http\Controllers\Api\EvaluasiPelatihanController;
+use App\Http\Controllers\Api\HasilKaryaController;
 
 // API REGISTER
 Route::post('/register', [AuthController::class, 'register']);
@@ -26,6 +27,14 @@ Route::get('/test', function () {
 // API PENDAFTARAN PELATIHAN
 
 Route::middleware('auth:sanctum')->group(function () {
+
+    Route::post('/hasil-karya/import-zip', [HasilKaryaController::class, 'importZip']);
+    // API HASIL KARYA
+    Route::post('/hasil-karya', [HasilKaryaController::class, 'store']);
+    Route::get('/hasil-karya/saya', [HasilKaryaController::class, 'mine']);
+    Route::get('/hasil-karya', [HasilKaryaController::class, 'index']);
+    Route::put('/hasil-karya/{id}/status', [HasilKaryaController::class, 'updateStatus']);
+    Route::get('/hasil-karya/{id}/download', [HasilKaryaController::class, 'download']);
 
     // EVALUASI PELATIHAN
     Route::post('/evaluasi-pelatihan', [EvaluasiPelatihanController::class, 'store']);
