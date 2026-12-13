@@ -71,6 +71,79 @@ class AuthController extends Controller
 
         return response()->json($guru);
     }
+
+    // ADMIN MENAMBAHKAN AKUN GURU
+    public function storeGuru(Request $request)
+    {
+        abort_unless(
+            $request->user()->role === 'admin',
+            403,
+            'Akses hanya untuk admin.'
+        );
+
+        $validated = $request->validate([
+            'name' => 'required|string|max:255',
+            'email' => 'required|email|unique:users,email',
+            'password' => 'required|string|min:8',
+        ]);
+
+        $guru = User::create([
+            'name' => $validated['name'],
+            'email' => $validated['email'],
+            'password' => $validated['password'],
+            'role' => 'guru',
+            'harus_ganti_password' => true,
+        ]);
+        return response()->json([
+            'message' => 'Akun guru berhasil ditambahkan!',
+            'guru' => [
+                'id' => $guru->id,
+                'name' => $guru->name,
+                'email' => $guru->email,
+            ],
+        ], 201);
+    }
+
+    
+// GURU MENGGANTI PASSWORD
+public function gantiPassword(Request $request)
+{
+    $user = $request->user();
+
+    abort_unless(
+        $user->role === 'guru',
+        403,
+        'Akses hanya untuk guru.'
+    );
+
+    // Memastikan guru masih wajib mengganti password
+    abort_unless(
+        $user->harus_ganti_password,
+        403,
+        'Password akun sudah diperbarui.'
+    );
+
+    $validated = $request->validate([
+        'password_lama' => 'required|string',
+        'password_baru' => 'required|string|min:8|confirmed',
+    ]);
+
+    if (!Hash::check($validated['password_lama'], $user->password)) {
+        throw ValidationException::withMessages([
+            'password_lama' => ['Password lama tidak sesuai.'],
+        ]);
+    }
+
+    $user->password = $validated['password_baru'];
+    $user->harus_ganti_password = false;
+    $user->save();
+
+    return response()->json([
+        'message' => 'Password berhasil diganti!',
+        'harus_ganti_password' => false,
+    ]);
+}
+
     // LOGOUT
     public function logout(Request $request)
     {

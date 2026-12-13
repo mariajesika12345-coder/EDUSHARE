@@ -11,7 +11,7 @@ import LandingPage from "./pages/LandingPage";
 import LoginGuru from "./pages/LoginGuru";
 import DashboardGuru from "./pages/DashboardGuru";
 import DashboardAdmin from "./pages/DashboardAdmin";
-import RegisterGuru from "./pages/RegisterGuru";
+import GantiPassword from "./pages/GantiPassword";
 
 // Proteksi halaman berdasarkan role pengguna
 function ProtectedRoute({ allowedRole, children }) {
@@ -28,6 +28,7 @@ function AppContent() {
   const navigate = useNavigate();
   const [refresh, setRefresh] = useState(0);
 
+  // Login pengguna
   const handleLogin = async ({ email, password }) => {
     try {
       const response = await fetch("http://127.0.0.1:8000/api/login", {
@@ -53,7 +54,8 @@ function AppContent() {
       }
 
       const user = data.user;
-
+      console.log("Data pengguna setelah login:", user);
+      console.log("Status wajib ganti password:", user.harus_ganti_password);
       if (user.role !== "guru" && user.role !== "admin") {
         throw new Error("Role pengguna tidak dikenali.");
       }
@@ -65,7 +67,11 @@ function AppContent() {
       setRefresh((prev) => prev + 1);
 
       if (user.role === "guru") {
-        navigate("/guru/dashboard");
+        if (user.harus_ganti_password) {
+          navigate("/ganti-password");
+        } else {
+          navigate("/guru/dashboard");
+        }
       } else {
         navigate("/admin/dashboard");
       }
@@ -73,30 +79,7 @@ function AppContent() {
       alert(error.message || "Tidak dapat terhubung ke server Laravel.");
     }
   };
-  // Register pengguna
-  const handleRegister = async (formData) => {
-    try {
-      const response = await fetch("http://127.0.0.1:8000/api/register", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Accept: "application/json",
-        },
-        body: JSON.stringify(formData),
-      });
 
-      const data = await response.json();
-      if (!response.ok) {
-        const firstError = Object.values(data.errors || {})[0]?.[0];
-
-        throw new Error(firstError || data.message || "Pendaftaran gagal.");
-      }
-
-      return true;
-    } catch (error) {
-      alert(error.message || "Tidak dapat terhubung ke server Laravel.");
-    }
-  };
   // Logout pengguna
   const handleLogout = async () => {
     const token = sessionStorage.getItem("edushare_token");
@@ -109,7 +92,7 @@ function AppContent() {
             Accept: "application/json",
             Authorization: `Bearer ${token}`,
           },
-        });  
+        });
       }
     } catch (error) {
       console.error("Logout API gagal:", error);
@@ -138,21 +121,16 @@ function AppContent() {
       <Route
         path="/login"
         element={
-          <LoginGuru
-            onLogin={handleLogin}
-            onBack={() => navigate("/")}
-            onRegister={() => navigate("/register")}
-          />
+          <LoginGuru onLogin={handleLogin} onBack={() => navigate("/")} />
         }
       />
-      {/* Register */}
+      {/* Ganti Password Pertama Kali */}
       <Route
-        path="/register"
+        path="/ganti-password"
         element={
-          <RegisterGuru
-            onRegister={handleRegister}
-            onBack={() => navigate("/login")}
-          />
+          <ProtectedRoute allowedRole="guru" allowPasswordChange={true}>
+            <GantiPassword />
+          </ProtectedRoute>
         }
       />
       {/* Dashboard Guru */}

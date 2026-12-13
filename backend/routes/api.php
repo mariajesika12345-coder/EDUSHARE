@@ -27,6 +27,14 @@ Route::get('/test', function () {
 
 Route::middleware('auth:sanctum')->group(function () {
 
+    // Guru mengganti password pertama kali
+    Route::put('/ganti-password', [AuthController::class, 'gantiPassword']);
+
+    // Admin melihat data semua guru
+    Route::get('/guru', [AuthController::class, 'indexGuru']);
+    // Admin menambahkan akun Guru
+    Route::post('/guru', [AuthController::class, 'storeGuru']);
+
     // EVALUASI PELATIHAN
     Route::post('/evaluasi-pelatihan', [EvaluasiPelatihanController::class, 'store']);
     Route::get('/evaluasi-pelatihan', [EvaluasiPelatihanController::class, 'index']);

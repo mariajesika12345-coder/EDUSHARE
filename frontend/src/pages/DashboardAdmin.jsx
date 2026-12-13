@@ -269,38 +269,117 @@ function BerandaAdmin({ guru, pelatihan, materi, karya, setView }) {
   );
 }
 
+
 function KelolaPengguna({ data, setData }) {
   const [q, setQ] = useState("");
+  const [formBuka, setFormBuka] = useState(false);
+  const [nama, setNama] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+  const [notifikasi, setNotifikasi] = useState({
+    tampil: false,
+    tipe: "",
+    pesan: "",
+  });
+
   const [guruAkanDihapus, setGuruAkanDihapus] = useState(null);
+
   const hasil = data.filter((item) =>
     `${item.nama} ${item.email}`.toLowerCase().includes(q.toLowerCase()),
   );
 
-  const hapusGuru = (id, nama) => {
-    setGuruAkanDihapus({ id, nama });
+  // MENAMBAHKAN AKUN GURU
+  const tambahGuru = async (e) => {
+    e.preventDefault();
+    setSedangMenyimpan(true);
+
+    try {
+      const token = sessionStorage.getItem("edushare_token");
+
+      const response = await fetch(`${API_URL}/guru`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          name: nama.trim(),
+          email: email.trim(),
+          password,
+        }),
+      });
+
+      const hasilResponse = await response.json();
+
+      if (!response.ok) {
+        const pesanValidasi = hasilResponse.errors
+          ? Object.values(hasilResponse.errors).flat().join("\n")
+          : hasilResponse.message;
+
+        throw new Error(pesanValidasi || "Gagal menambahkan akun guru.");
+      }
+
+      const guruBaru = hasilResponse.guru;
+
+      setData((prev) => [
+        {
+          id: guruBaru.id,
+          nama: guruBaru.name,
+          email: guruBaru.email,
+        },
+        ...prev,
+      ]);
+
+      setNama("");
+      setEmail("");
+      setPassword("");
+      setFormBuka(false);
+
+      setNotifikasi({
+        tampil: true,
+        tipe: "success",
+        pesan: "Akun guru berhasil ditambahkan!",
+      });
+    } catch (error) {
+      setNotifikasi({
+        tampil: true,
+        tipe: "error",
+        pesan: error.message || "Tidak dapat terhubung ke server.",
+      });
+    } finally {
+      setSedangMenyimpan(false);
+    }
   };
 
   const konfirmasiHapusGuru = () => {
     if (!guruAkanDihapus) return;
 
-    setData((prev) => prev.filter((item) => item.id !== guruAkanDihapus.id));
+    setData((prev) =>
+      prev.filter((item) => item.id !== guruAkanDihapus.id),
+    );
 
     setGuruAkanDihapus(null);
   };
 
   return (
     <div className="space-y-6">
-      <SectionTitle title="Data Guru" desc="Kelola data guru yang terdaftar." />
+      <SectionTitle
+        title="Data Guru"
+        desc="Kelola data dan akun login guru EDUSHARE."
+      />
 
-      {/* Statistik Guru */}
+      {/* STATISTIK */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <Card className="flex items-center gap-4">
           <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-blue-50 text-blue-600">
             <Users size={26} />
           </div>
-
           <div>
-            <p className="text-2xl font-bold text-slate-800">{data.length}</p>
+            <p className="text-2xl font-bold text-slate-800">
+              {data.length}
+            </p>
             <p className="text-sm text-slate-500">Total Guru Terdaftar</p>
           </div>
         </Card>
@@ -309,22 +388,43 @@ function KelolaPengguna({ data, setData }) {
           <div className="flex h-14 w-14 items-center justify-center rounded-xl bg-emerald-50 text-emerald-600">
             <BookOpen size={26} />
           </div>
-
           <div>
-            <p className="text-2xl font-bold text-slate-800">{hasil.length}</p>
+            <p className="text-2xl font-bold text-slate-800">
+              {hasil.length}
+            </p>
             <p className="text-sm text-slate-500">Hasil Pencarian</p>
           </div>
         </Card>
       </div>
 
-      {/* Pencarian */}
+      {/* TOMBOL TAMBAH GURU */}
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="font-semibold text-slate-800">
+            Pengelolaan Akun Guru
+          </h3>
+          <p className="text-sm text-slate-500">
+            Admin dapat membuat akun login untuk guru.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setFormBuka(true)}
+          className={btnPrimary}
+        >
+          <Plus size={18} />
+          Tambah Guru
+        </button>
+      </div>
+
+      {/* PENCARIAN */}
       <Card>
         <div className="relative">
           <Search
             size={18}
             className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"
           />
-
           <input
             value={q}
             onChange={(e) => setQ(e.target.value)}
@@ -334,7 +434,7 @@ function KelolaPengguna({ data, setData }) {
         </div>
       </Card>
 
-      {/* Daftar Guru */}
+      {/* TABEL DATA GURU */}
       <Card className="overflow-hidden p-0">
         <div className="flex items-center justify-between border-b border-storm-100 p-5">
           <div>
@@ -343,22 +443,17 @@ function KelolaPengguna({ data, setData }) {
               {hasil.length} guru ditemukan
             </p>
           </div>
-
           <Users size={22} className="text-blue-500" />
         </div>
 
         {hasil.length === 0 ? (
           <div className="p-10 text-center">
             <Users size={40} className="mx-auto text-slate-300" />
-
             <h3 className="mt-3 font-semibold text-slate-700">
               {q ? "Guru tidak ditemukan" : "Belum ada data guru"}
             </h3>
-
             <p className="mt-1 text-sm text-slate-500">
-              {q
-                ? "Coba gunakan kata kunci pencarian lain."
-                : "Data guru akan ditampilkan setelah terdaftar."}
+              Data guru akan ditampilkan setelah akun dibuat.
             </p>
           </div>
         ) : (
@@ -366,13 +461,12 @@ function KelolaPengguna({ data, setData }) {
             <table className="w-full min-w-[600px] text-left text-sm">
               <thead className="bg-slate-50 text-slate-500">
                 <tr>
-                  <th className="px-5 py-4">Responden</th>{" "}
+                  <th className="px-5 py-4">Nama Guru</th>
                   <th className="px-5 py-4">Email</th>
                   <th className="px-5 py-4">Peran</th>
                   <th className="px-5 py-4 text-center">Aksi</th>
                 </tr>
               </thead>
-
               <tbody>
                 {hasil.map((item) => (
                   <tr
@@ -384,26 +478,26 @@ function KelolaPengguna({ data, setData }) {
                         <div className="flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 font-semibold text-blue-700">
                           {item.nama?.charAt(0).toUpperCase()}
                         </div>
-
                         <span className="font-semibold text-slate-800">
                           {item.nama}
                         </span>
                       </div>
                     </td>
-
-                    <td className="px-5 py-4 text-slate-500">{item.email}</td>
-
-                    <td className="px-5 py-4">
-                      <span className="inline-flex rounded-full bg-emerald-50 px-3 py-1 text-xs font-medium text-emerald-700">
-                        Guru
-                      </span>
+                    <td className="px-5 py-4 text-slate-500">
+                      {item.email}
                     </td>
-
+                    <td className="px-5 py-4">
+                      <Badge success>Guru</Badge>
+                    </td>
                     <td className="px-5 py-4 text-center">
                       <button
-                        onClick={() => hapusGuru(item.id, item.nama)}
+                        onClick={() =>
+                          setGuruAkanDihapus({
+                            id: item.id,
+                            nama: item.nama,
+                          })
+                        }
                         title="Hapus guru"
-                        aria-label={`Hapus ${item.nama}`}
                         className="rounded-lg p-2 text-rose-500 transition hover:bg-rose-50"
                       >
                         <Trash2 size={17} />
@@ -417,43 +511,124 @@ function KelolaPengguna({ data, setData }) {
         )}
       </Card>
 
-      {/* Modal Konfirmasi Hapus Guru */}
-      {guruAkanDihapus && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+      {/* MODAL TAMBAH GURU */}
+      {formBuka && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
           <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
-            {/* Ikon */}
+            <div className="mb-5 flex items-center justify-between">
+              <div>
+                <h3 className="text-xl font-bold text-slate-800">
+                  Tambah Akun Guru
+                </h3>
+                <p className="mt-1 text-sm text-slate-500">
+                  Masukkan informasi akun guru baru.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setFormBuka(false)}
+                className="rounded-lg p-2 text-slate-400 hover:bg-slate-100"
+              >
+                <X size={20} />
+              </button>
+            </div>
+
+            <form onSubmit={tambahGuru} className="space-y-4">
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">
+                  Nama Lengkap
+                </label>
+                <input
+                  required
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
+                  className={inputClass}
+                  placeholder="Masukkan nama lengkap guru"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">
+                  Email
+                </label>
+                <input
+                  required
+                  type="email"
+                  value={email}
+                  onChange={(e) => setEmail(e.target.value)}
+                  className={inputClass}
+                  placeholder="contoh@email.com"
+                />
+              </div>
+
+              <div>
+                <label className="mb-1 block text-sm font-medium text-slate-700">
+                  Password
+                </label>
+                <input
+                  required
+                  type="password"
+                  minLength={8}
+                  value={password}
+                  onChange={(e) => setPassword(e.target.value)}
+                  className={inputClass}
+                  placeholder="Minimal 8 karakter"
+                />
+              </div>
+
+              <p className="rounded-lg bg-blue-50 p-3 text-xs leading-5 text-blue-700">
+                Akun akan dibuat dengan hak akses sebagai Guru. Berikan email
+                dan password kepada guru untuk login ke EDUSHARE.
+              </p>
+
+              <div className="flex gap-3 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setFormBuka(false)}
+                  className={`${btnOutline} flex-1`}
+                  disabled={sedangMenyimpan}
+                >
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  className={`${btnPrimary} flex-1`}
+                  disabled={sedangMenyimpan}
+                >
+                  {sedangMenyimpan ? "Menyimpan..." : "Simpan Akun"}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
+
+      {/* MODAL KONFIRMASI HAPUS */}
+      {guruAkanDihapus && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-50">
               <Trash2 size={30} className="text-rose-600" />
             </div>
-
-            {/* Judul */}
             <div className="mt-4 text-center">
               <h3 className="text-xl font-bold text-slate-800">
                 Hapus Data Guru?
               </h3>
-
-              <p className="mt-2 text-sm leading-relaxed text-slate-500">
+              <p className="mt-2 text-sm text-slate-500">
                 Apakah Anda yakin ingin menghapus data guru{" "}
-                <span className="font-semibold text-slate-800">
-                  {guruAkanDihapus.nama}
-                </span>{" "}
+                <b>{guruAkanDihapus.nama}</b>?
               </p>
             </div>
-
-            {/* Tombol */}
             <div className="mt-6 flex gap-3">
               <button
-                type="button"
                 onClick={() => setGuruAkanDihapus(null)}
-                className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+                className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600"
               >
                 Batal
               </button>
-
               <button
-                type="button"
                 onClick={konfirmasiHapusGuru}
-                className="flex-1 rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-rose-700"
+                className="flex-1 rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white"
               >
                 Ya, Hapus
               </button>
@@ -461,9 +636,51 @@ function KelolaPengguna({ data, setData }) {
           </div>
         </div>
       )}
+
+      {/* MODAL NOTIFIKASI */}
+      {notifikasi.tampil && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
+            <div
+              className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${
+                notifikasi.tipe === "success"
+                  ? "bg-emerald-50 text-emerald-600"
+                  : "bg-rose-50 text-rose-600"
+              }`}
+            >
+              {notifikasi.tipe === "success" ? (
+                <CheckCircle2 size={36} />
+              ) : (
+                <X size={36} />
+              )}
+            </div>
+            <h3 className="mt-4 text-xl font-bold text-slate-800">
+              {notifikasi.tipe === "success"
+                ? "Berhasil!"
+                : "Terjadi Kesalahan"}
+            </h3>
+            <p className="mt-2 whitespace-pre-line text-sm text-slate-500">
+              {notifikasi.pesan}
+            </p>
+            <button
+              onClick={() =>
+                setNotifikasi({
+                  tampil: false,
+                  tipe: "",
+                  pesan: "",
+                })
+              }
+              className="mt-6 w-full rounded-xl bg-storm-500 px-4 py-3 text-sm font-semibold text-white hover:bg-storm-600"
+            >
+              Mengerti
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
 
 function KelolaPendaftaran({ data, setData }) {
   const [pencarian, setPencarian] = useState("");
@@ -477,12 +694,12 @@ function KelolaPendaftaran({ data, setData }) {
   const token = sessionStorage.getItem("edushare_token");
 
   const hasil = data.filter((item) =>
-    `${item.nama_lengkap} ${item.email} ${item.mata_pelajaran} ${
-      item.pelatihan?.nama_pelatihan || ""
-    }`
-      .toLowerCase()
-      .includes(pencarian.toLowerCase()),
-  );
+  `${item.nama_lengkap || ""} ${item.email || ""} ${
+    item.pelatihan?.nama_pelatihan || ""
+  }`
+    .toLowerCase()
+    .includes(pencarian.toLowerCase()),
+);
 
   const ubahStatus = async (id, status) => {
     setSedangMemproses(id);
@@ -801,23 +1018,23 @@ function KelolaPelatihan({ data, setData }) {
     try {
       const token = sessionStorage.getItem("edushare_token");
 
-      const response = await fetch(`${API_URL}/pelatihan`, {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-        body: JSON.stringify({
-          nama_pelatihan: judul.trim(),
-          deskripsi: deskripsi.trim() || null,
-          tanggal_mulai: tanggal || null,
-          tanggal_tutup_pendaftaran: tanggalTutupPendaftaran || null,
-          tanggal_selesai: tanggalSelesai || null,
-          lokasi: lokasi.trim() || null,
-          status: "Dibuka",
-        }),
-      });
+const response = await fetch(`${API_URL}/pelatihan`, {
+  method: "POST",
+  headers: {
+    Accept: "application/json",
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  },
+  body: JSON.stringify({
+    nama_pelatihan: judul.trim(),
+    deskripsi: deskripsi.trim(),
+    tanggal_mulai: tanggal,
+    tanggal_tutup_pendaftaran: tanggalTutupPendaftaran,
+    tanggal_selesai: tanggalSelesai || null,
+    lokasi: lokasi.trim(),
+    kuota: Number(kuota),
+  }),
+});
 
       const hasil = await response.json();
 
