@@ -1,3 +1,4 @@
+
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -7,14 +8,11 @@ use App\Http\Controllers\Api\MateriController;
 use App\Http\Controllers\Api\PelatihanController;
 use App\Http\Controllers\Api\EvaluasiPelatihanController;
 
-// API REGISTER
+// REGISTER
 Route::post('/register', [AuthController::class, 'register']);
 
-// API LOGIN
+// LOGIN
 Route::post('/login', [AuthController::class, 'login']);
-
-// API LOGOUT
-Route::middleware('auth:sanctum')->post('/logout', [AuthController::class, 'logout']);
 
 // API TEST
 Route::get('/test', function () {
@@ -23,16 +21,20 @@ Route::get('/test', function () {
     ]);
 });
 
-// API PENDAFTARAN PELATIHAN
+// MATERI: MENAMPILKAN DATA MATERI (PUBLIK)
+Route::get('/materi', [MateriController::class, 'index']);
 
-Route::middleware('auth:sanctum')->group(function () {
+// API YANG DILINDUNGI JWT
+Route::middleware('auth:api')->group(function () {
 
-    // Guru mengganti password pertama kali
+    // LOGOUT
+    Route::post('/logout', [AuthController::class, 'logout']);
+
+    // GURU MENGGANTI PASSWORD
     Route::put('/ganti-password', [AuthController::class, 'gantiPassword']);
 
-    // Admin melihat data semua guru
+    // KELOLA DATA GURU
     Route::get('/guru', [AuthController::class, 'indexGuru']);
-    // Admin menambahkan akun Guru
     Route::post('/guru', [AuthController::class, 'storeGuru']);
 
     // EVALUASI PELATIHAN
@@ -40,32 +42,21 @@ Route::middleware('auth:sanctum')->group(function () {
     Route::get('/evaluasi-pelatihan', [EvaluasiPelatihanController::class, 'index']);
     Route::get('/evaluasi-pelatihan/{id}', [EvaluasiPelatihanController::class, 'show']);
 
-    // Admin melihat data semua guru
-    Route::get('/guru', [AuthController::class, 'indexGuru']);
-
-    // Guru mendaftar pelatihan
+    // PENDAFTARAN PELATIHAN
     Route::post('/pendaftaran-pelatihan', [PendaftaranPelatihanController::class, 'store']);
-
-    // Admin melihat daftar peserta
     Route::get('/pendaftaran-pelatihan', [PendaftaranPelatihanController::class, 'index']);
-
-    // Admin mengubah status pendaftaran
     Route::put('/pendaftaran-pelatihan/{id}/status', [PendaftaranPelatihanController::class, 'updateStatus']);
-
-
-    // Admin menghapus pendaftaran
     Route::delete('/pendaftaran-pelatihan/{id}', [PendaftaranPelatihanController::class, 'destroy']);
 
-    // ADMIN KELOLA DATA PELATIHAN
+    // KELOLA DATA PELATIHAN
     Route::get('/pelatihan', [PelatihanController::class, 'index']);
     Route::post('/pelatihan', [PelatihanController::class, 'store']);
     Route::put('/pelatihan/{id}', [PelatihanController::class, 'update']);
     Route::delete('/pelatihan/{id}', [PelatihanController::class, 'destroy']);
 
-});
+    // KELOLA MATERI
+    Route::post('/materi', [MateriController::class, 'store']);
+    Route::put('/materi/{id}', [MateriController::class, 'update']);
+    Route::delete('/materi/{id}', [MateriController::class, 'destroy']);
 
-// API MATERI
-Route::get('/materi', [MateriController::class, 'index']);
-Route::post('/materi', [MateriController::class, 'store']);
-Route::put('/materi/{id}', [MateriController::class, 'update']);
-Route::delete('/materi/{id}', [MateriController::class, 'destroy']);
+});
