@@ -7,6 +7,8 @@ use App\Http\Controllers\Api\PendaftaranPelatihanController;
 use App\Http\Controllers\Api\MateriController;
 use App\Http\Controllers\Api\PelatihanController;
 use App\Http\Controllers\Api\EvaluasiPelatihanController;
+use App\Http\Controllers\Api\HasilKaryaController;
+
 
 // REGISTER
 Route::post('/register', [AuthController::class, 'register']);
@@ -58,5 +60,13 @@ Route::middleware('auth:api')->group(function () {
     Route::post('/materi', [MateriController::class, 'store']);
     Route::put('/materi/{id}', [MateriController::class, 'update']);
     Route::delete('/materi/{id}', [MateriController::class, 'destroy']);
+
+        // KELOLA KARYA PESERTA
+    Route::get('/hasil-karya', [HasilKaryaController::class, 'index']);
+    Route::post('/hasil-karya', [HasilKaryaController::class, 'store']);
+    Route::post('/hasil-karya/import', [HasilKaryaController::class, 'import']);
+    Route::get('/hasil-karya/{id}/download', [HasilKaryaController::class, 'download']);
+    Route::put('/hasil-karya/{id}/status', [HasilKaryaController::class, 'updateStatus']);
+    Route::delete('/hasil-karya/{id}', [HasilKaryaController::class, 'destroy']);
 
 });

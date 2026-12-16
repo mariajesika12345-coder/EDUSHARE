@@ -753,33 +753,73 @@ function Materi() {
 }
 
 // UNGGAH HASIL KARYA
-function HasilKarya({ setDaftar }) {
+function HasilKarya() {
   const [judul, setJudul] = useState("");
   const [deskripsi, setDeskripsi] = useState("");
   const [file, setFile] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [pesan, setPesan] = useState("");
+  const [berhasil, setBerhasil] = useState(false);
 
-  const kirim = (e) => {
+  const kirim = async (e) => {
     e.preventDefault();
-    if (!judul.trim() || !file) return;
 
-    setDaftar((prev) => [
-      {
-        id: Date.now(),
-        judul: judul.trim(),
-        pembuat: "Guru",
-        deskripsi: deskripsi.trim(),
-        tanggal: "Hari ini",
-        status: "Menunggu verifikasi",
-        fileNama: file.name,
-        likes: 0,
-      },
-      ...prev,
-    ]);
+    if (!judul.trim() || !file) {
+      setPesan("Judul dan file karya wajib diisi.");
+      setBerhasil(false);
+      return;
+    }
 
-    setJudul("");
-    setDeskripsi("");
-    setFile(null);
-    e.target.reset();
+    const token = sessionStorage.getItem("edushare_token");
+
+    if (!token) {
+      setPesan("Sesi login tidak ditemukan. Silakan login kembali.");
+      setBerhasil(false);
+      return;
+    }
+
+    const form = e.currentTarget;
+    const formData = new FormData();
+
+    formData.append("judul", judul.trim());
+    formData.append("deskripsi", deskripsi.trim());
+    formData.append("file", file);
+
+    try {
+      setLoading(true);
+      setPesan("");
+
+      const response = await fetch(`${API_URL}/hasil-karya`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal mengunggah karya.");
+      }
+
+      setPesan(
+        hasil.message ||
+          "Karya berhasil diunggah dan menunggu verifikasi Admin.",
+      );
+      setBerhasil(true);
+
+      setJudul("");
+      setDeskripsi("");
+      setFile(null);
+      form.reset();
+    } catch (error) {
+      setPesan(error.message || "Terjadi kesalahan saat mengunggah karya.");
+      setBerhasil(false);
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
@@ -847,17 +887,30 @@ function HasilKarya({ setDaftar }) {
             </label>
           </div>
 
+          {pesan && (
+            <div
+              className={`rounded-lg px-4 py-3 text-sm ${
+                berhasil
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-red-50 text-red-700"
+              }`}
+            >
+              {pesan}
+            </div>
+          )}
+
           <button
             type="submit"
-            disabled={!judul.trim() || !file}
+            disabled={!judul.trim() || !file || loading}
             className={btnPrimary}
           >
             <Upload size={16} />
-            Unggah karya
+            {loading ? "Mengunggah..." : "Unggah karya"}
           </button>
 
           <p className="text-xs leading-5 text-storm-500">
-            Data saat ini hanya tersimpan sementara di tampilan dashboard.
+            Karya yang diunggah akan dikirim ke Admin untuk diperiksa sebelum
+            dipublikasikan.
           </p>
         </form>
       </Card>
@@ -885,49 +938,85 @@ function PublikasiKarya({ daftar }) {
 
             return (
               <Card key={item.id}>
-                <div className="mb-4 h-48 overflow-hidden rounded-xl bg-storm-50">
-                  {item.fileNama === "kuis-bahasa-inggris.html" ? (
-                    <img
-                      src="/Kuis-guru.jpg"
-                      alt={item.judul}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : item.judul === "Modul Pembelajaran Digital" ? (
-                    <img
-                      src="/Kuis-siswa.jpg"
-                      alt={item.judul}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <BookOpen size={42} className="text-storm-400" />
-                    </div>
-                  )}
-                </div>
-                <div className="flex flex-wrap items-center justify-between gap-2">
-                  <p className="text-xs text-storm-500">
-                    {item.pembuat || "Peserta Pelatihan"}
-                  </p>
-                  <Badge
-                    tone={item.status === "Dipublikasikan" ? "success" : "warn"}
-                  >
-                    {item.status || "Dipublikasikan"}
-                  </Badge>
-                </div>
-                <h3 className="mt-2 font-semibold text-storm-800">
-                  {item.judul}
-                </h3>
-                {item.deskripsi && (
-                  <p className="mt-2 text-sm leading-6 text-storm-500">
-                    {item.deskripsi}
-                  </p>
-                )}
-                {item.fileNama && (
-                  <p className="mt-2 break-all text-xs text-storm-500">
-                    File: {item.fileNama}
-                  </p>
-                )}
+                <div className="mb-4 flex h-48 items-center justify-center overflow-hidden rounded-xl bg-storm-50">
+  <div className="text-center">
+    <BookOpen size={42} className="mx-auto text-storm-400" />
+    <p className="mt-3 text-sm font-medium text-storm-600">
+      Karya Peserta
+    </p>
+    <p className="mt-1 break-all text-xs text-storm-400">
+      {item.nama_file}
+    </p>
+  </div>
+</div>
 
+<div className="flex flex-wrap items-center justify-between gap-2">
+  <p className="text-xs text-storm-500">
+    {item.nama_peserta || "Peserta Pelatihan"}
+  </p>
+  <Badge
+    tone={item.status === "Disetujui" ? "success" : "warn"}
+  >
+    {item.status === "Disetujui" ? "Dipublikasikan" : item.status}
+  </Badge>
+</div>
+
+<h3 className="mt-2 font-semibold text-storm-800">
+  {item.judul}
+</h3>
+
+{item.deskripsi && (
+  <p className="mt-2 text-sm leading-6 text-storm-500">
+    {item.deskripsi}
+  </p>
+)}
+
+{item.nama_file && (
+  <p className="mt-2 break-all text-xs text-storm-500">
+    File: {item.nama_file}
+  </p>
+)}<div className="mt-4">
+  <button
+    type="button"
+    onClick={async () => {
+      const token = sessionStorage.getItem("edushare_token");
+
+      try {
+        const response = await fetch(
+          `${API_URL}/hasil-karya/${item.id}/download`,
+          {
+            headers: {
+              Authorization: `Bearer ${token}`,
+              Accept: "application/octet-stream",
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error("File karya gagal diunduh.");
+        }
+
+        const blob = await response.blob();
+        const url = window.URL.createObjectURL(blob);
+        const link = document.createElement("a");
+
+        link.href = url;
+        link.download = item.nama_file;
+        document.body.appendChild(link);
+        link.click();
+        link.remove();
+
+        window.URL.revokeObjectURL(url);
+      } catch (error) {
+        alert(error.message);
+      }
+    }}
+    className="inline-flex items-center gap-2 rounded-lg bg-storm-600 px-4 py-2 text-sm font-medium text-white hover:bg-storm-700"
+  >
+    <Download size={16} />
+    Unduh Karya
+  </button>
+</div>
                 <div className="mt-4 flex items-center justify-between border-t border-storm-100 pt-4">
                   <span className="text-sm text-storm-500">
                     {(item.likes || 0) + (sudahLike ? 1 : 0)} suka
@@ -1005,7 +1094,6 @@ function Sertifikat() {
     </>
   );
 }
-
 
 function Evaluasi() {
   const [nama, setNama] = useState("");
@@ -1166,15 +1254,13 @@ function Evaluasi() {
 
       <Card className="w-full max-w-3xl">
         <div className="mb-6 border-b border-storm-100 pb-5">
-          <h3 className="text-xl font-bold text-storm-800">
-            
-          </h3>
+          <h3 className="text-xl font-bold text-storm-800"></h3>
 
           <p className="mt-3 text-sm leading-6 text-storm-500">
-            Kami ingin mengetahui pengalaman Bapak/Ibu selama mengikuti
-            kegiatan pelatihan melalui beberapa pertanyaan berikut. Penilaian
-            dan masukan Anda akan menjadi bahan evaluasi untuk meningkatkan
-            kualitas pelatihan berikutnya.
+            Kami ingin mengetahui pengalaman Bapak/Ibu selama mengikuti kegiatan
+            pelatihan melalui beberapa pertanyaan berikut. Penilaian dan masukan
+            Anda akan menjadi bahan evaluasi untuk meningkatkan kualitas
+            pelatihan berikutnya.
           </p>
 
           <div className="mt-4 rounded-lg bg-storm-50 p-4 text-sm text-storm-700">
@@ -1221,9 +1307,7 @@ function Evaluasi() {
 
           {/* IDENTITAS PESERTA */}
           <div className="space-y-4">
-            <h4 className="font-semibold text-storm-800">
-              Identitas Peserta
-            </h4>
+            <h4 className="font-semibold text-storm-800">Identitas Peserta</h4>
 
             <div>
               <label className="mb-1.5 block text-sm font-medium text-storm-700">
@@ -1271,8 +1355,7 @@ function Evaluasi() {
             {pertanyaan.map((item, index) => (
               <fieldset key={index} className="border-b border-storm-100 pb-5">
                 <legend className="mb-3 text-sm font-medium leading-6 text-storm-800">
-                  {index + 1}. {item}{" "}
-                  <span className="text-red-500">*</span>
+                  {index + 1}. {item} <span className="text-red-500">*</span>
                 </legend>
 
                 <div className="flex flex-wrap gap-3">
@@ -1567,29 +1650,35 @@ export default function DashboardGuru({ onLogout }) {
   const [terdaftar] = useState([1, 2]);
   const [showLogout, setShowLogout] = useState(false);
 
-  const [daftarKarya, setDaftarKarya] = useState([
-    {
-      id: 101,
-      judul: "Kuis Interaktif Materi Bahasa Inggris",
-      pembuat: "Siti Rahmawati",
-      deskripsi:
-        "Kuis singkat untuk menguji pemahaman siswa tentang announcement text.",
-      tanggal: "10 September 2026",
-      status: "Dipublikasikan",
-      fileNama: "kuis-bahasa-inggris.html",
-      likes: 8,
-    },
-    {
-      id: 102,
-      judul: "Modul Pembelajaran Digital",
-      pembuat: "Andi Saputra",
-      deskripsi: "Modul digital sebagai bahan belajar mandiri bagi siswa.",
-      tanggal: "12 September 2026",
-      status: "Dipublikasikan",
-      fileNama: "modul-digital.pdf",
-      likes: 5,
-    },
-  ]);
+  const [daftarKarya, setDaftarKarya] = useState([]);
+  useEffect(() => {
+    const ambilKarya = async () => {
+      const token = sessionStorage.getItem("edushare_token");
+
+      if (!token) return;
+
+      try {
+        const response = await fetch(`${API_URL}/hasil-karya`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+          throw new Error(hasil.message || "Gagal mengambil data karya.");
+        }
+
+        setDaftarKarya(hasil.data || []);
+      } catch (error) {
+        console.error("Gagal mengambil karya peserta:", error);
+      }
+    };
+
+    ambilKarya();
+  }, []);
 
   const user = JSON.parse(sessionStorage.getItem("user") || "{}");
   const nama = user.name || "Guru";
@@ -1605,7 +1694,7 @@ export default function DashboardGuru({ onLogout }) {
     ),
     pelatihan: <Pelatihan />,
     materi: <Materi />,
-    karya: <HasilKarya setDaftar={setDaftarKarya} />,
+    karya: <HasilKarya />,
     publikasi: <PublikasiKarya daftar={daftarKarya} />,
     sertifikat: <Sertifikat />,
     evaluasi: <Evaluasi />,

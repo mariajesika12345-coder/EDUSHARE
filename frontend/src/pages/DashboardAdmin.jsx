@@ -26,26 +26,6 @@ import {
   Gamepad2,
 } from "lucide-react";
 
-const initialKarya = [
-  {
-    id: 1,
-    judul: "Kuis Interaktif Materi Bahasa Inggris",
-    pembuat: "Siti Rahmawati",
-    status: "Menunggu verifikasi",
-  },
-  {
-    id: 2,
-    judul: "Modul Pembelajaran Digital",
-    pembuat: "Andi Saputra",
-    status: "Dipublikasikan",
-  },
-  {
-    id: 3,
-    judul: "Video Penjelasan Materi",
-    pembuat: "Dewi Lestari",
-    status: "Perlu revisi",
-  },
-];
 const initialBerita = [
   {
     id: 1,
@@ -269,7 +249,6 @@ function BerandaAdmin({ guru, pelatihan, materi, karya, setView }) {
   );
 }
 
-
 function KelolaPengguna({ data, setData }) {
   const [q, setQ] = useState("");
   const [formBuka, setFormBuka] = useState(false);
@@ -356,9 +335,7 @@ function KelolaPengguna({ data, setData }) {
   const konfirmasiHapusGuru = () => {
     if (!guruAkanDihapus) return;
 
-    setData((prev) =>
-      prev.filter((item) => item.id !== guruAkanDihapus.id),
-    );
+    setData((prev) => prev.filter((item) => item.id !== guruAkanDihapus.id));
 
     setGuruAkanDihapus(null);
   };
@@ -377,9 +354,7 @@ function KelolaPengguna({ data, setData }) {
             <Users size={26} />
           </div>
           <div>
-            <p className="text-2xl font-bold text-slate-800">
-              {data.length}
-            </p>
+            <p className="text-2xl font-bold text-slate-800">{data.length}</p>
             <p className="text-sm text-slate-500">Total Guru Terdaftar</p>
           </div>
         </Card>
@@ -389,9 +364,7 @@ function KelolaPengguna({ data, setData }) {
             <BookOpen size={26} />
           </div>
           <div>
-            <p className="text-2xl font-bold text-slate-800">
-              {hasil.length}
-            </p>
+            <p className="text-2xl font-bold text-slate-800">{hasil.length}</p>
             <p className="text-sm text-slate-500">Hasil Pencarian</p>
           </div>
         </Card>
@@ -483,9 +456,7 @@ function KelolaPengguna({ data, setData }) {
                         </span>
                       </div>
                     </td>
-                    <td className="px-5 py-4 text-slate-500">
-                      {item.email}
-                    </td>
+                    <td className="px-5 py-4 text-slate-500">{item.email}</td>
                     <td className="px-5 py-4">
                       <Badge success>Guru</Badge>
                     </td>
@@ -681,7 +652,6 @@ function KelolaPengguna({ data, setData }) {
   );
 }
 
-
 function KelolaPendaftaran({ data, setData }) {
   const [pencarian, setPencarian] = useState("");
   const [pendaftaranAkanDihapus, setPendaftaranAkanDihapus] = useState(null);
@@ -694,12 +664,12 @@ function KelolaPendaftaran({ data, setData }) {
   const token = sessionStorage.getItem("edushare_token");
 
   const hasil = data.filter((item) =>
-  `${item.nama_lengkap || ""} ${item.email || ""} ${
-    item.pelatihan?.nama_pelatihan || ""
-  }`
-    .toLowerCase()
-    .includes(pencarian.toLowerCase()),
-);
+    `${item.nama_lengkap || ""} ${item.email || ""} ${
+      item.pelatihan?.nama_pelatihan || ""
+    }`
+      .toLowerCase()
+      .includes(pencarian.toLowerCase()),
+  );
 
   const ubahStatus = async (id, status) => {
     setSedangMemproses(id);
@@ -1018,23 +988,23 @@ function KelolaPelatihan({ data, setData }) {
     try {
       const token = sessionStorage.getItem("edushare_token");
 
-const response = await fetch(`${API_URL}/pelatihan`, {
-  method: "POST",
-  headers: {
-    Accept: "application/json",
-    "Content-Type": "application/json",
-    Authorization: `Bearer ${token}`,
-  },
-  body: JSON.stringify({
-    nama_pelatihan: judul.trim(),
-    deskripsi: deskripsi.trim(),
-    tanggal_mulai: tanggal,
-    tanggal_tutup_pendaftaran: tanggalTutupPendaftaran,
-    tanggal_selesai: tanggalSelesai || null,
-    lokasi: lokasi.trim(),
-    kuota: Number(kuota),
-  }),
-});
+      const response = await fetch(`${API_URL}/pelatihan`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          nama_pelatihan: judul.trim(),
+          deskripsi: deskripsi.trim(),
+          tanggal_mulai: tanggal,
+          tanggal_tutup_pendaftaran: tanggalTutupPendaftaran,
+          tanggal_selesai: tanggalSelesai || null,
+          lokasi: lokasi.trim(),
+          kuota: Number(kuota),
+        }),
+      });
 
       const hasil = await response.json();
 
@@ -1986,6 +1956,72 @@ function KelolaMateri({ data, setData }) {
 }
 
 function KelolaKarya({ data, setData }) {
+  const [fileZip, setFileZip] = useState(null);
+  const [loadingImport, setLoadingImport] = useState(false);
+  const [pesanImport, setPesanImport] = useState("");
+
+  const imporKarya = async () => {
+    if (!fileZip) {
+      setPesanImport("Silakan pilih file ZIP terlebih dahulu.");
+      return;
+    }
+
+    try {
+      setLoadingImport(true);
+      setPesanImport("");
+
+      const token = sessionStorage.getItem("edushare_token");
+      const formData = new FormData();
+
+      formData.append("zip_file", fileZip);
+
+      const response = await fetch(`${API_URL}/hasil-karya/import`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: formData,
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Impor karya gagal.");
+      }
+
+      const responseData = await fetch(`${API_URL}/hasil-karya`, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const dataKarya = await responseData.json();
+
+      setData(
+        (dataKarya.data || []).map((item) => ({
+          ...item,
+          pembuat: item.nama_peserta || item.nama_pemilik || "Peserta",
+          status:
+            item.status === "Disetujui"
+              ? "Dipublikasikan"
+              : item.status === "Ditolak"
+                ? "Perlu revisi"
+                : "Menunggu verifikasi",
+        })),
+      );
+
+      setFileZip(null);
+      setPesanImport(
+        `Berhasil mengimpor ${hasil.jumlah_file} file karya peserta.`,
+      );
+    } catch (error) {
+      setPesanImport(error.message);
+    } finally {
+      setLoadingImport(false);
+    }
+  };
   const ubahStatus = (id, status) => {
     setData((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status } : item)),
@@ -1998,7 +2034,37 @@ function KelolaKarya({ data, setData }) {
         title="Kelola Hasil Karya"
         desc="Tinjau hasil karya peserta sebelum dipublikasikan."
       />
+      <Card>
+        <h3 className="font-semibold text-slate-800">Impor Karya Peserta</h3>
 
+        <p className="mt-1 text-sm text-slate-500">
+          Pilih file ZIP yang berisi kumpulan hasil karya peserta.
+        </p>
+
+        <input
+          type="file"
+          accept=".zip"
+          className="mt-4 block w-full text-sm text-slate-600"
+          onChange={(e) => {
+            setFileZip(e.target.files[0] || null);
+            setPesanImport("");
+          }}
+        />
+
+        <button
+          type="button"
+          onClick={imporKarya}
+          disabled={loadingImport}
+          className={`${btnPrimary} mt-4`}
+        >
+          <Upload size={16} />
+          {loadingImport ? "Mengimpor..." : "Impor File ZIP"}
+        </button>
+
+        {pesanImport && (
+          <p className="mt-3 text-sm text-slate-600">{pesanImport}</p>
+        )}
+      </Card>
       {data.length === 0 ? (
         <EmptyState
           icon={Heart}
@@ -2750,9 +2816,50 @@ export default function DashboardAdmin({ onLogout }) {
     ambilPelatihan();
   }, []);
   const [materi, setMateri] = useState([]);
-  const [karya, setKarya] = useState(initialKarya);
+  const [karya, setKarya] = useState([]);
+  // MENGAMBIL DATA HASIL KARYA DARI DATABASE
+  useEffect(() => {
+    const ambilKarya = async () => {
+      try {
+        const token = sessionStorage.getItem("edushare_token");
+
+        const response = await fetch(`${API_URL}/hasil-karya`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+          throw new Error(hasil.message || "Gagal mengambil data karya.");
+        }
+
+        const daftarKarya = Array.isArray(hasil) ? hasil : hasil.data || [];
+
+        setKarya(
+          daftarKarya.map((item) => ({
+            ...item,
+            pembuat: item.nama_peserta || item.nama_pemilik || "Peserta",
+            status:
+              item.status === "Disetujui"
+                ? "Dipublikasikan"
+                : item.status === "Ditolak"
+                  ? "Perlu revisi"
+                  : "Menunggu verifikasi",
+          })),
+        );
+      } catch (error) {
+        console.error("Gagal mengambil hasil karya:", error);
+      }
+    };
+
+    ambilKarya();
+  }, []);
   const [berita, setBerita] = useState(initialBerita);
   const [sertifikat] = useState(initialSertifikat);
+  
   useEffect(() => {
     const fetchGuru = async () => {
       try {
