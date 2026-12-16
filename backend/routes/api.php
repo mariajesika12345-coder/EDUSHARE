@@ -39,6 +39,14 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/guru', [AuthController::class, 'indexGuru']);
     Route::post('/guru', [AuthController::class, 'storeGuru']);
 
+    Route::post('/hasil-karya/import-zip', [HasilKaryaController::class, 'importZip']);
+    // API HASIL KARYA
+    Route::post('/hasil-karya', [HasilKaryaController::class, 'store']);
+    Route::get('/hasil-karya/saya', [HasilKaryaController::class, 'mine']);
+    Route::get('/hasil-karya', [HasilKaryaController::class, 'index']);
+    Route::put('/hasil-karya/{id}/status', [HasilKaryaController::class, 'updateStatus']);
+    Route::get('/hasil-karya/{id}/download', [HasilKaryaController::class, 'download']);
+
     // EVALUASI PELATIHAN
     Route::post('/evaluasi-pelatihan', [EvaluasiPelatihanController::class, 'store']);
     Route::get('/evaluasi-pelatihan', [EvaluasiPelatihanController::class, 'index']);

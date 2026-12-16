@@ -26,6 +26,7 @@ import {
   Gamepad2,
 } from "lucide-react";
 
+<<<<<<< HEAD
 const initialBerita = [
   {
     id: 1,
@@ -41,6 +42,8 @@ const initialBerita = [
   },
 ];
 
+=======
+>>>>>>> pengembangan-backend
 const initialSertifikat = [
   {
     id: 1,
@@ -1955,6 +1958,7 @@ function KelolaMateri({ data, setData }) {
   );
 }
 
+<<<<<<< HEAD
 function KelolaKarya({ data, setData }) {
   const [fileZip, setFileZip] = useState(null);
   const [loadingImport, setLoadingImport] = useState(false);
@@ -1982,21 +1986,113 @@ function KelolaKarya({ data, setData }) {
           Authorization: `Bearer ${token}`,
         },
         body: formData,
+=======
+function KelolaKarya() {
+  const [data, setData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [pesan, setPesan] = useState("");
+  const [sedangMemproses, setSedangMemproses] = useState(null);
+
+  const token = sessionStorage.getItem("edushare_token");
+
+  useEffect(() => {
+    let aktif = true;
+
+    const ambilData = async () => {
+      try {
+        const response = await fetch(`${API_URL}/hasil-karya`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+          throw new Error(hasil.message || "Gagal mengambil data karya.");
+        }
+
+        const daftarKarya = Array.isArray(hasil) ? hasil : hasil.data || [];
+
+        if (aktif) {
+          setData(daftarKarya);
+        }
+      } catch (error) {
+        if (aktif) {
+          setPesan(error.message || "Gagal mengambil data karya.");
+        }
+      } finally {
+        if (aktif) {
+          setLoading(false);
+        }
+      }
+    };
+
+    ambilData();
+
+    return () => {
+      aktif = false;
+    };
+  }, [token]);
+
+  // MENGUBAH STATUS KARYA
+  const ubahStatus = async (id, status) => {
+    setSedangMemproses(id);
+
+    try {
+      const response = await fetch(`${API_URL}/hasil-karya/${id}/status`, {
+        method: "PUT",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ status }),
+>>>>>>> pengembangan-backend
       });
 
       const hasil = await response.json();
 
       if (!response.ok) {
+<<<<<<< HEAD
         throw new Error(hasil.message || "Impor karya gagal.");
       }
 
       const responseData = await fetch(`${API_URL}/hasil-karya`, {
         headers: {
           Accept: "application/json",
+=======
+        throw new Error(hasil.message || "Gagal mengubah status karya.");
+      }
+
+      const karyaDiperbarui = hasil.data || hasil;
+
+      setData((prev) =>
+        prev.map((item) =>
+          item.id === id ? { ...item, ...karyaDiperbarui } : item,
+        ),
+      );
+
+      setPesan("Status karya berhasil diperbarui.");
+    } catch (error) {
+      setPesan(error.message || "Tidak dapat mengubah status karya.");
+    } finally {
+      setSedangMemproses(null);
+    }
+  };
+
+  // MENGUNDUH FILE DENGAN TOKEN SANCTUM
+  const unduhKarya = async (id, namaFile) => {
+    try {
+      const response = await fetch(`${API_URL}/hasil-karya/${id}/download`, {
+        headers: {
+>>>>>>> pengembangan-backend
           Authorization: `Bearer ${token}`,
         },
       });
 
+<<<<<<< HEAD
       const dataKarya = await responseData.json();
 
       setData(
@@ -2026,10 +2122,31 @@ function KelolaKarya({ data, setData }) {
     setData((prev) =>
       prev.map((item) => (item.id === id ? { ...item, status } : item)),
     );
+=======
+      if (!response.ok) {
+        const hasil = await response.json().catch(() => ({}));
+        throw new Error(hasil.message || "Gagal mengunduh file.");
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = namaFile || "hasil-karya";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.URL.revokeObjectURL(url);
+    } catch (error) {
+      setPesan(error.message || "Tidak dapat mengunduh file.");
+    }
+>>>>>>> pengembangan-backend
   };
 
   return (
-    <>
+    <div className="space-y-5">
       <SectionTitle
         title="Kelola Hasil Karya"
         desc="Tinjau hasil karya peserta sebelum dipublikasikan."
@@ -2037,6 +2154,7 @@ function KelolaKarya({ data, setData }) {
       <Card>
         <h3 className="font-semibold text-slate-800">Impor Karya Peserta</h3>
 
+<<<<<<< HEAD
         <p className="mt-1 text-sm text-slate-500">
           Pilih file ZIP yang berisi kumpulan hasil karya peserta.
         </p>
@@ -2066,6 +2184,24 @@ function KelolaKarya({ data, setData }) {
         )}
       </Card>
       {data.length === 0 ? (
+=======
+      {pesan && (
+        <div className="flex items-center justify-between gap-3 rounded-lg bg-blue-50 p-3 text-sm text-blue-700">
+          <p>{pesan}</p>
+          <button
+            type="button"
+            onClick={() => setPesan("")}
+            className="font-semibold"
+          >
+            Tutup
+          </button>
+        </div>
+      )}
+
+      {loading ? (
+        <p className="text-sm text-slate-500">Memuat data karya...</p>
+      ) : data.length === 0 ? (
+>>>>>>> pengembangan-backend
         <EmptyState
           icon={Heart}
           title="Belum ada hasil karya"
@@ -2076,51 +2212,75 @@ function KelolaKarya({ data, setData }) {
           {data.map((item) => (
             <Card key={item.id}>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
-                <div>
+                <div className="min-w-0">
                   <h3 className="font-semibold text-slate-800">{item.judul}</h3>
+
                   <p className="mt-1 text-sm text-slate-500">
-                    Pengirim: {item.pembuat}
+                    Pengirim: {item.user?.name || "Tidak diketahui"}
                   </p>
+
+                  {item.deskripsi && (
+                    <p className="mt-2 text-sm text-slate-600">
+                      {item.deskripsi}
+                    </p>
+                  )}
+
+                  <p className="mt-2 text-xs text-slate-500 break-all">
+                    File: {item.nama_file}
+                  </p>
+
                   <div className="mt-3">
-                    <Badge success={item.status === "Dipublikasikan"}>
+                    <Badge success={item.status === "Disetujui"}>
                       {item.status}
                     </Badge>
                   </div>
+
+                  {item.catatan_admin && (
+                    <p className="mt-2 text-sm text-slate-500">
+                      Catatan: {item.catatan_admin}
+                    </p>
+                  )}
                 </div>
 
                 <button
-                  className={`${btnOutline} text-rose-600`}
-                  aria-label={`Hapus karya ${item.judul}`}
-                  onClick={() =>
-                    setData((prev) => prev.filter((k) => k.id !== item.id))
-                  }
+                  type="button"
+                  className={btnOutline}
+                  onClick={() => unduhKarya(item.id, item.nama_file)}
                 >
-                  <Trash2 size={16} />
-                  Hapus
+                  <FileText size={16} />
+                  Unduh File
                 </button>
               </div>
 
               <div className="mt-4 flex flex-wrap gap-2 border-t border-storm-100 pt-4">
                 <button
+                  type="button"
                   className={btnPrimary}
-                  onClick={() => ubahStatus(item.id, "Dipublikasikan")}
+                  disabled={
+                    item.status === "Disetujui" || sedangMemproses === item.id
+                  }
+                  onClick={() => ubahStatus(item.id, "Disetujui")}
                 >
                   <CheckCircle2 size={16} />
-                  Publikasikan
+                  {sedangMemproses === item.id ? "Memproses..." : "Setujui"}
                 </button>
 
                 <button
+                  type="button"
                   className={btnOutline}
-                  onClick={() => ubahStatus(item.id, "Perlu revisi")}
+                  disabled={
+                    item.status === "Ditolak" || sedangMemproses === item.id
+                  }
+                  onClick={() => ubahStatus(item.id, "Ditolak")}
                 >
-                  Perlu revisi
+                  Tolak Karya
                 </button>
               </div>
             </Card>
           ))}
         </div>
       )}
-    </>
+    </div>
   );
 }
 
@@ -2816,6 +2976,7 @@ export default function DashboardAdmin({ onLogout }) {
     ambilPelatihan();
   }, []);
   const [materi, setMateri] = useState([]);
+<<<<<<< HEAD
   const [karya, setKarya] = useState([]);
   // MENGAMBIL DATA HASIL KARYA DARI DATABASE
   useEffect(() => {
@@ -2858,6 +3019,10 @@ export default function DashboardAdmin({ onLogout }) {
     ambilKarya();
   }, []);
   const [berita, setBerita] = useState(initialBerita);
+=======
+  const [karya] = useState([]);
+  const [berita, setBerita] = useState([]);
+>>>>>>> pengembangan-backend
   const [sertifikat] = useState(initialSertifikat);
   
   useEffect(() => {
@@ -2932,7 +3097,7 @@ export default function DashboardAdmin({ onLogout }) {
     ),
     pelatihan: <KelolaPelatihan data={pelatihan} setData={setPelatihan} />,
     materi: <KelolaMateri data={materi} setData={setMateri} />,
-    karya: <KelolaKarya data={karya} setData={setKarya} />,
+    karya: <KelolaKarya />,
     berita: <KelolaBerita data={berita} setData={setBerita} />,
 
     evaluasi: (

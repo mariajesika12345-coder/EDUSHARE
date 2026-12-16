@@ -23,6 +23,15 @@ import {
   Heart,
   Send,
   Sparkles,
+  Folder,
+  FolderOpen,
+  FileText,
+  FileVideo,
+  FileImage,
+  FileCode,
+  File as FileIcon,
+  Eye,
+  ChevronLeft,
 } from "lucide-react";
 
 const pelatihanData = [
@@ -752,7 +761,11 @@ function Materi() {
   );
 }
 
+<<<<<<< HEAD
 // UNGGAH HASIL KARYA
+=======
+
+>>>>>>> pengembangan-backend
 function HasilKarya() {
   const [judul, setJudul] = useState("");
   const [deskripsi, setDeskripsi] = useState("");
@@ -761,6 +774,7 @@ function HasilKarya() {
   const [pesan, setPesan] = useState("");
   const [berhasil, setBerhasil] = useState(false);
 
+<<<<<<< HEAD
   const kirim = async (e) => {
     e.preventDefault();
 
@@ -775,12 +789,74 @@ function HasilKarya() {
     if (!token) {
       setPesan("Sesi login tidak ditemukan. Silakan login kembali.");
       setBerhasil(false);
+=======
+  const [daftarKarya, setDaftarKarya] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [mengirim, setMengirim] = useState(false);
+  const [pesan, setPesan] = useState("");
+  const [berhasil, setBerhasil] = useState(false);
+
+  // AMBIL KARYA MILIK GURU
+ useEffect(() => {
+  let aktif = true;
+
+  const ambilData = async () => {
+    try {
+      const token = sessionStorage.getItem("edushare_token");
+
+      const response = await fetch(`${API_URL}/hasil-karya/saya`, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal mengambil data karya.");
+      }
+
+      if (aktif) {
+        setDaftarKarya(hasil);
+      }
+    } catch (err) {
+      if (aktif) setPesan(err.message);
+    } finally {
+      if (aktif) setLoading(false);
+    }
+  };
+
+  ambilData();
+
+  return () => {
+    aktif = false;
+  };
+}, []);
+
+  // KIRIM KARYA KE DATABASE
+  const kirim = async (e) => {
+    e.preventDefault();
+    setPesan("");
+    setBerhasil(false);
+
+    const token = sessionStorage.getItem("edushare_token");
+
+    if (!token) {
+      setPesan("Sesi login berakhir. Silakan login kembali.");
+      return;
+    }
+
+    if (!file) {
+      setPesan("Silakan pilih file karya terlebih dahulu.");
+>>>>>>> pengembangan-backend
       return;
     }
 
     const form = e.currentTarget;
     const formData = new FormData();
 
+<<<<<<< HEAD
     formData.append("judul", judul.trim());
     formData.append("deskripsi", deskripsi.trim());
     formData.append("file", file);
@@ -788,6 +864,14 @@ function HasilKarya() {
     try {
       setLoading(true);
       setPesan("");
+=======
+    formData.append("judul", judul);
+    formData.append("deskripsi", deskripsi);
+    formData.append("file", file);
+
+    try {
+      setMengirim(true);
+>>>>>>> pengembangan-backend
 
       const response = await fetch(`${API_URL}/hasil-karya`, {
         method: "POST",
@@ -801,6 +885,7 @@ function HasilKarya() {
       const hasil = await response.json();
 
       if (!response.ok) {
+<<<<<<< HEAD
         throw new Error(hasil.message || "Gagal mengunggah karya.");
       }
 
@@ -808,18 +893,54 @@ function HasilKarya() {
         hasil.message ||
           "Karya berhasil diunggah dan menunggu verifikasi Admin.",
       );
+=======
+        throw new Error(
+          hasil.errors?.file?.[0] ||
+          hasil.errors?.judul?.[0] ||
+          hasil.message ||
+          "Unggah karya gagal."
+        );
+      }
+
+      setPesan(hasil.message || "Karya berhasil diunggah.");
+>>>>>>> pengembangan-backend
       setBerhasil(true);
 
       setJudul("");
       setDeskripsi("");
       setFile(null);
       form.reset();
+<<<<<<< HEAD
     } catch (error) {
       setPesan(error.message || "Terjadi kesalahan saat mengunggah karya.");
       setBerhasil(false);
     } finally {
       setLoading(false);
     }
+=======
+
+    } catch (err) {
+      setPesan(err.message || "Tidak dapat terhubung ke server.");
+    } finally {
+      setMengirim(false);
+    }
+  };
+
+  const formatTanggal = (tanggal) => {
+    if (!tanggal) return "-";
+
+    return new Date(tanggal).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
+  };
+
+  const warnaStatus = (status) => {
+    if (status === "Disetujui") return "success";
+    if (status === "Ditolak") return "warn";
+    return "default";
+>>>>>>> pengembangan-backend
   };
 
   return (
@@ -869,18 +990,22 @@ function HasilKarya() {
             <label className="mb-1.5 block text-sm font-medium text-storm-800">
               File karya
             </label>
+
             <label className="flex cursor-pointer flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-storm-200 bg-storm-50 px-4 py-8 text-center transition hover:border-storm-400 hover:bg-white">
               <Upload size={25} className="text-storm-500" />
+
               <span className="break-all text-sm font-medium text-storm-700">
                 {file ? file.name : "Klik untuk memilih file"}
               </span>
+
               <span className="text-xs text-storm-500">
-                PDF, DOC, DOCX, PPT, PPTX, MP4
+                PDF, DOC, DOCX, PPT, PPTX, XLS, XLSX, JPG, PNG, MP4
               </span>
+
               <input
                 required
                 type="file"
-                accept=".pdf,.doc,.docx,.ppt,.pptx,.mp4"
+                accept=".pdf,.doc,.docx,.ppt,.pptx,.xls,.xlsx,.jpg,.jpeg,.png,.mp4"
                 className="sr-only"
                 onChange={(e) => setFile(e.target.files?.[0] || null)}
               />
@@ -889,10 +1014,17 @@ function HasilKarya() {
 
           {pesan && (
             <div
+<<<<<<< HEAD
               className={`rounded-lg px-4 py-3 text-sm ${
                 berhasil
                   ? "bg-emerald-50 text-emerald-700"
                   : "bg-red-50 text-red-700"
+=======
+              className={`rounded-lg p-3 text-sm ${
+                berhasil
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-amber-50 text-amber-700"
+>>>>>>> pengembangan-backend
               }`}
             >
               {pesan}
@@ -901,6 +1033,7 @@ function HasilKarya() {
 
           <button
             type="submit"
+<<<<<<< HEAD
             disabled={!judul.trim() || !file || loading}
             className={btnPrimary}
           >
@@ -912,30 +1045,280 @@ function HasilKarya() {
             Karya yang diunggah akan dikirim ke Admin untuk diperiksa sebelum
             dipublikasikan.
           </p>
+=======
+            disabled={!judul.trim() || !file || mengirim}
+            className={btnPrimary}
+          >
+            <Upload size={16} />
+            {mengirim ? "Mengunggah..." : "Unggah karya"}
+          </button>
+>>>>>>> pengembangan-backend
         </form>
       </Card>
+
+      <div className="mt-8">
+        <SectionTitle
+          title="Riwayat Unggahan Saya"
+          desc="Lihat karya yang sudah kamu unggah dan status pemeriksaan dari Admin."
+        />
+
+        {loading ? (
+          <EmptyState pesan="Sedang mengambil riwayat unggahan..." />
+        ) : daftarKarya.length === 0 ? (
+          <EmptyState pesan="Kamu belum mengunggah hasil karya." />
+        ) : (
+          <div className="space-y-3">
+            {daftarKarya.map((item) => (
+              <Card key={item.id}>
+                <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="min-w-0">
+                    <h3 className="font-semibold text-storm-800">
+                      {item.judul}
+                    </h3>
+
+                    <p className="mt-1 break-all text-sm text-storm-500">
+                      {item.nama_file}
+                    </p>
+
+                    <p className="mt-1 text-xs text-storm-400">
+                      Diunggah: {formatTanggal(item.created_at)}
+                    </p>
+
+                    {item.deskripsi && (
+                      <p className="mt-2 text-sm text-storm-600">
+                        {item.deskripsi}
+                      </p>
+                    )}
+                  </div>
+
+                  <Badge tone={warnaStatus(item.status)}>
+                    {item.status}
+                  </Badge>
+                </div>
+
+                {item.catatan_admin && (
+                  <div className="mt-3 rounded-lg bg-storm-50 p-3 text-sm text-storm-600">
+                    Catatan Admin: {item.catatan_admin}
+                  </div>
+                )}
+              </Card>
+            ))}
+          </div>
+        )}
+      </div>
     </>
   );
 }
 
 // KARYA PESERTA
 function PublikasiKarya({ daftar }) {
-  const [disukai, setDisukai] = useState([]);
+  const [folderAktif, setFolderAktif] = useState(null);
+  const [pencarian, setPencarian] = useState("");
 
+  // Mengelompokkan karya berdasarkan nama peserta
+  const daftarFolder = Object.values(
+    daftar.reduce((hasil, item) => {
+      const nama = item.pembuat || "Guru";
+
+      if (!hasil[nama]) {
+        hasil[nama] = {
+          nama,
+          files: [],
+        };
+      }
+
+      hasil[nama].files.push(item);
+      return hasil;
+    }, {}),
+  );
+
+  const getIcon = (namaFile = "") => {
+    const ekstensi = namaFile.split(".").pop().toLowerCase();
+
+    if (["mp4", "mov", "webm"].includes(ekstensi))
+      return <FileVideo size={22} className="text-red-500" />;
+
+    if (["png", "jpg", "jpeg", "webp"].includes(ekstensi))
+      return <FileImage size={22} className="text-green-600" />;
+
+    if (["html", "htm"].includes(ekstensi))
+      return <FileCode size={22} className="text-blue-500" />;
+
+    if (ekstensi === "pdf")
+      return <FileText size={22} className="text-red-500" />;
+
+    return <FileIcon size={22} className="text-blue-500" />;
+  };
+
+  const bukaFile = (item, unduh = false) => {
+    if (!item.fileObj) {
+      alert("File belum tersedia. Silakan unggah ulang file tersebut.");
+      return;
+    }
+
+    const url = URL.createObjectURL(item.fileObj);
+
+    if (unduh) {
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = item.fileNama;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+    } else {
+      window.open(url, "_blank");
+    }
+
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  };
+
+  const formatUkuran = (ukuran) => {
+    if (!ukuran) return "-";
+
+    return ukuran >= 1024 * 1024
+      ? `${(ukuran / (1024 * 1024)).toFixed(1)} MB`
+      : `${(ukuran / 1024).toFixed(1)} KB`;
+  };
+
+  // Tampilan isi folder
+  if (folderAktif) {
+    const folder = daftarFolder.find((item) => item.nama === folderAktif);
+
+    if (!folder) {
+      return <EmptyState pesan="Folder peserta tidak ditemukan." />;
+    }
+
+    const fileTampil = folder.files.filter((item) =>
+      item.fileNama?.toLowerCase().includes(pencarian.toLowerCase()),
+    );
+
+    return (
+      <>
+        <SectionTitle
+          title="Karya Peserta"
+          desc="Dokumentasi hasil karya guru yang telah diunggah melalui EDUSHARE."
+        />
+
+        <Card>
+          <button
+            type="button"
+            onClick={() => {
+              setFolderAktif(null);
+              setPencarian("");
+            }}
+            className="mb-5 flex items-center gap-2 text-sm font-medium text-blue-600 hover:text-blue-800"
+          >
+            <ChevronLeft size={18} />
+            Kembali ke daftar peserta
+          </button>
+
+          <div className="mb-5 flex items-center gap-3">
+            <FolderOpen size={32} className="text-amber-500" />
+            <div>
+              <h3 className="font-semibold text-storm-800">{folder.nama}</h3>
+              <p className="text-sm text-storm-500">
+                {folder.files.length} file karya
+              </p>
+            </div>
+          </div>
+
+          <input
+            type="search"
+            value={pencarian}
+            onChange={(e) => setPencarian(e.target.value)}
+            placeholder="Cari nama file..."
+            className={inputClass}
+          />
+
+          <div className="mt-5 overflow-x-auto">
+            <table className="w-full min-w-[600px] text-left text-sm">
+              <thead>
+                <tr className="border-b border-storm-200 text-storm-500">
+                  <th className="px-3 py-3">Nama file</th>
+                  <th className="px-3 py-3">Judul karya</th>
+                  <th className="px-3 py-3">Ukuran</th>
+                  <th className="px-3 py-3 text-right">Aksi</th>
+                </tr>
+              </thead>
+
+              <tbody>
+                {fileTampil.map((item) => (
+                  <tr
+                    key={item.id}
+                    className="border-b border-storm-100 hover:bg-storm-50"
+                  >
+                    <td className="px-3 py-4">
+                      <div className="flex items-center gap-3">
+                        {getIcon(item.fileNama)}
+                        <span className="break-all font-medium">
+                          {item.fileNama}
+                        </span>
+                      </div>
+                    </td>
+
+                    <td className="px-3 py-4">{item.judul}</td>
+
+                    <td className="px-3 py-4 text-storm-500">
+                      {formatUkuran(item.fileObj?.size)}
+                    </td>
+
+                    <td className="px-3 py-4">
+                      <div className="flex justify-end gap-2">
+                        <button
+                          type="button"
+                          onClick={() => bukaFile(item)}
+                          disabled={!item.fileObj}
+                          title="Lihat file"
+                          className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 disabled:opacity-40"
+                        >
+                          <Eye size={18} />
+                        </button>
+
+                        <button
+                          type="button"
+                          onClick={() => bukaFile(item, true)}
+                          disabled={!item.fileObj}
+                          title="Download file"
+                          className="rounded-lg p-2 text-blue-600 hover:bg-blue-50 disabled:opacity-40"
+                        >
+                          <Download size={18} />
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {fileTampil.length === 0 && (
+            <p className="py-8 text-center text-sm text-storm-500">
+              File tidak ditemukan.
+            </p>
+          )}
+        </Card>
+      </>
+    );
+  }
+
+  // Tampilan daftar folder peserta
   return (
     <>
       <SectionTitle
         title="Karya Peserta"
-        desc="Lihat karya yang dibagikan dan berikan apresiasi dengan tombol suka."
+        desc="Lihat kumpulan hasil karya guru yang telah dibagikan melalui EDUSHARE."
       />
 
-      {daftar.length === 0 ? (
-        <EmptyState pesan="Belum ada karya peserta yang dipublikasikan." />
-      ) : (
-        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-          {daftar.map((item) => {
-            const sudahLike = disukai.includes(item.id);
+      <Card>
+        <input
+          type="search"
+          value={pencarian}
+          onChange={(e) => setPencarian(e.target.value)}
+          placeholder="Cari nama peserta..."
+          className={inputClass}
+        />
 
+<<<<<<< HEAD
             return (
               <Card key={item.id}>
                 <div className="mb-4 flex h-48 items-center justify-center overflow-hidden rounded-xl bg-storm-50">
@@ -1047,6 +1430,62 @@ function PublikasiKarya({ daftar }) {
           })}
         </div>
       )}
+=======
+        {daftarFolder.length === 0 ? (
+          <EmptyState pesan="Belum ada hasil karya peserta yang diunggah." />
+        ) : (
+          <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {daftarFolder
+              .filter((folder) =>
+                folder.nama.toLowerCase().includes(pencarian.toLowerCase()),
+              )
+              .map((folder) => (
+                <button
+                  key={folder.nama}
+                  type="button"
+                  onClick={() => {
+                    setFolderAktif(folder.nama);
+                    setPencarian("");
+                  }}
+                  className="group rounded-xl border border-storm-200 bg-white p-4 text-left transition hover:border-blue-300 hover:bg-blue-50/40 hover:shadow-sm"
+                >
+                  <div className="flex items-center justify-between">
+                    <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-amber-50">
+                      <Folder size={27} className="text-amber-500" />
+                    </div>
+
+                    <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-medium text-blue-600">
+                      {folder.files.length} file
+                    </span>
+                  </div>
+
+                  <h3 className="mt-4 font-semibold text-storm-800">
+                    {folder.nama}
+                  </h3>
+
+                  <p className="mt-1 text-xs text-storm-500">
+                    Folder hasil karya peserta
+                  </p>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-storm-100 pt-3 text-sm text-blue-600">
+                    <span>Lihat karya</span>
+                    <ChevronLeft size={17} className="rotate-180" />
+                  </div>
+                </button>
+              ))}
+          </div>
+        )}
+
+        {daftarFolder.length > 0 &&
+          daftarFolder.filter((folder) =>
+            folder.nama.toLowerCase().includes(pencarian.toLowerCase()),
+          ).length === 0 && (
+            <p className="py-8 text-center text-sm text-storm-500">
+              Peserta tidak ditemukan.
+            </p>
+          )}
+      </Card>
+>>>>>>> pengembangan-backend
     </>
   );
 }
@@ -1651,6 +2090,7 @@ export default function DashboardGuru({ onLogout }) {
   const [showLogout, setShowLogout] = useState(false);
 
   const [daftarKarya, setDaftarKarya] = useState([]);
+<<<<<<< HEAD
   useEffect(() => {
     const ambilKarya = async () => {
       const token = sessionStorage.getItem("edushare_token");
@@ -1679,6 +2119,8 @@ export default function DashboardGuru({ onLogout }) {
 
     ambilKarya();
   }, []);
+=======
+>>>>>>> pengembangan-backend
 
   const user = JSON.parse(sessionStorage.getItem("user") || "{}");
   const nama = user.name || "Guru";
@@ -1694,7 +2136,11 @@ export default function DashboardGuru({ onLogout }) {
     ),
     pelatihan: <Pelatihan />,
     materi: <Materi />,
+<<<<<<< HEAD
     karya: <HasilKarya />,
+=======
+    karya: <HasilKarya setDaftar={setDaftarKarya} nama={nama} />,
+>>>>>>> pengembangan-backend
     publikasi: <PublikasiKarya daftar={daftarKarya} />,
     sertifikat: <Sertifikat />,
     evaluasi: <Evaluasi />,
