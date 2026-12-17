@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 
 class PendaftaranPelatihanController extends Controller
 {
+   
     // GURU MENDAFTAR PELATIHAN
     public function store(Request $request)
     {
@@ -19,12 +20,11 @@ class PendaftaranPelatihanController extends Controller
 
         $validated = $request->validate([
             'pelatihan_id' => 'required|exists:pelatihan,id',
-            'nama_lengkap' => 'required|string|max:255',
-            'nomor_whatsapp' => 'required|string|max:20',
         ]);
 
         $user = $request->user();
 
+        // Memeriksa apakah guru sudah pernah mendaftar
         $sudahMendaftar = PendaftaranPelatihan::where('user_id', $user->id)
             ->where('pelatihan_id', $validated['pelatihan_id'])
             ->exists();
@@ -35,11 +35,12 @@ class PendaftaranPelatihanController extends Controller
             ], 422);
         }
 
+        // Menyimpan pendaftaran menggunakan data akun guru
         $pendaftaran = PendaftaranPelatihan::create([
             'user_id' => $user->id,
             'pelatihan_id' => $validated['pelatihan_id'],
-            'nama_lengkap' => $validated['nama_lengkap'],
-            'nomor_whatsapp' => $validated['nomor_whatsapp'],
+            'nama_lengkap' => $user->name,
+            'nomor_whatsapp' => null,
             'email' => $user->email,
             'status' => 'Terdaftar',
         ]);

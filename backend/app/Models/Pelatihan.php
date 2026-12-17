@@ -9,7 +9,7 @@ class Pelatihan extends Model
     protected $table = 'pelatihan';
 
     protected $fillable = [
-       'nama_pelatihan',
+        'nama_pelatihan',
         'deskripsi',
         'tanggal_mulai',
         'tanggal_tutup_pendaftaran',
@@ -21,5 +21,10 @@ class Pelatihan extends Model
     public function pendaftaran()
     {
         return $this->hasMany(PendaftaranPelatihan::class);
+    }
+
+    public function hasilKarya()
+    {
+        return $this->hasMany(HasilKarya::class, 'pelatihan_id');
     }
 }
