@@ -1,7 +1,7 @@
 
 import { useState } from "react";
 
-function LoginGuru({ onLogin, onBack, onRegister }) {
+function LoginGuru({ onLogin, onBack }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -276,17 +276,7 @@ function LoginGuru({ onLogin, onBack, onRegister }) {
             </button>
           </form>
 
-          {/* BUAT AKUN */}
-          <p className="mt-6 text-center text-sm text-[#475569]">
-            Belum punya akun?{" "}
-            <button
-              type="button"
-              onClick={onRegister}
-              className="font-semibold text-[#2563EB] transition hover:underline"
-            >
-              Buat akun
-            </button>
-          </p>
+         
         </div>
       </div>
     </div>

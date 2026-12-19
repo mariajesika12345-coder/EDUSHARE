@@ -8,9 +8,15 @@ use Illuminate\Http\Request;
 
 class MateriController extends Controller
 {
-    public function index()
+    public function index(Request $request)
     {
-        $materi = Materi::latest()->get();
+        $query = Materi::query();
+
+        if ($request->filled('pelatihan_id')) {
+            $query->where('pelatihan_id', $request->pelatihan_id);
+        }
+
+        $materi = $query->latest()->get();
 
         return response()->json([
             'message' => 'Data materi berhasil diambil.',
@@ -21,6 +27,7 @@ class MateriController extends Controller
     public function store(Request $request)
     {
         $validated = $request->validate([
+            'pelatihan_id' => 'nullable|exists:pelatihan,id',
             'judul' => 'required|string|max:255',
             'nama_file' => 'required|string|max:255',
             'tipe' => 'required|string|max:100',
@@ -35,11 +42,13 @@ class MateriController extends Controller
             'data' => $materi,
         ], 201);
     }
+
     public function update(Request $request, $id)
     {
         $materi = Materi::findOrFail($id);
 
         $validated = $request->validate([
+            'pelatihan_id' => 'nullable|exists:pelatihan,id',
             'judul' => 'required|string|max:255',
             'nama_file' => 'required|string|max:255',
             'tipe' => 'required|string|max:100',
@@ -54,6 +63,7 @@ class MateriController extends Controller
             'data' => $materi,
         ], 200);
     }
+
     public function destroy($id)
     {
         $materi = Materi::findOrFail($id);
