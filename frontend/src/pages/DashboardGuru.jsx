@@ -1309,41 +1309,167 @@ function PublikasiKarya({ daftar }) {
   );
 }
 
+
 // SERTIFIKAT
 function Sertifikat() {
+  const [daftarSertifikat, setDaftarSertifikat] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+  const [mengunduh, setMengunduh] = useState(null);
+
+  // AMBIL SERTIFIKAT DARI DATABASE
+  useEffect(() => {
+    let aktif = true;
+
+    const ambilSertifikat = async () => {
+      try {
+        setLoading(true);
+        setError("");
+
+        const token = sessionStorage.getItem("edushare_token");
+
+        const response = await fetch(`${API_URL}/sertifikat`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            hasil.message || "Gagal mengambil data sertifikat."
+          );
+        }
+
+        const data = Array.isArray(hasil)
+          ? hasil
+          : hasil.data || [];
+
+        if (aktif) {
+          setDaftarSertifikat(data);
+        }
+      } catch (err) {
+        if (aktif) {
+          setError(err.message || "Tidak dapat terhubung ke server.");
+        }
+      } finally {
+        if (aktif) setLoading(false);
+      }
+    };
+
+    ambilSertifikat();
+
+    return () => {
+      aktif = false;
+    };
+  }, []);
+
+  // DOWNLOAD SERTIFIKAT PDF
+  const unduhSertifikat = async (item) => {
+    try {
+      setMengunduh(item.id);
+
+      const token = sessionStorage.getItem("edushare_token");
+
+      const response = await fetch(
+        `${API_URL}/sertifikat/${item.id}/download`,
+        {
+          headers: {
+            Accept: "application/pdf",
+            Authorization: `Bearer ${token}`,
+          },
+        }
+      );
+
+      if (!response.ok) {
+        const hasil = await response.json().catch(() => ({}));
+        throw new Error(
+          hasil.message || "Sertifikat gagal diunduh."
+        );
+      }
+
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement("a");
+
+      link.href = url;
+      link.download = `Sertifikat-${item.nomor_sertifikat || item.id}.pdf`;
+
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setError(err.message || "Sertifikat gagal diunduh.");
+    } finally {
+      setMengunduh(null);
+    }
+  };
+
+  const formatTanggal = (tanggal) => {
+    if (!tanggal) return "-";
+
+    return new Date(`${tanggal}T00:00:00`).toLocaleDateString(
+      "id-ID",
+      {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }
+    );
+  };
+
   return (
     <>
       <SectionTitle
         title="Sertifikat"
-        desc="Lihat sertifikat hasil pelatihan yang tersedia."
+        desc="Lihat dan unduh sertifikat hasil pelatihan yang telah diterbitkan Admin."
       />
-      {sertifikatData.length === 0 ? (
-        <EmptyState pesan="Sertifikat akan ditampilkan setelah tersedia." />
+
+      {loading ? (
+        <EmptyState pesan="Sedang mengambil data sertifikat..." />
+      ) : error ? (
+        <EmptyState pesan={error} />
+      ) : daftarSertifikat.length === 0 ? (
+        <EmptyState pesan="Belum ada sertifikat yang diterbitkan untuk akun Anda." />
       ) : (
         <div className="space-y-3">
-          {sertifikatData.map((s) => (
+          {daftarSertifikat.map((item) => (
             <Card
-              key={s.id}
+              key={item.id}
               className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between"
             >
               <div>
                 <h3 className="font-semibold leading-6 text-storm-800">
-                  {s.judul}
+                  {item.judul_pelatihan || "Sertifikat Pelatihan"}
                 </h3>
-                <p className="mt-1 text-sm text-storm-500">{s.tanggal}</p>
+
+                <p className="mt-1 text-sm text-storm-500">
+                  Nomor: {item.nomor_sertifikat || "-"}
+                </p>
+
+                <p className="mt-1 text-sm text-storm-500">
+                  Tanggal terbit: {formatTanggal(item.tanggal_terbit)}
+                </p>
+
                 <div className="mt-3">
-                  <Badge tone={s.tersedia ? "success" : "warn"}>
-                    {s.tersedia ? "Tersedia" : "Belum tersedia"}
-                  </Badge>
+                  <Badge tone="success">Tersedia</Badge>
                 </div>
               </div>
+
               <button
                 type="button"
-                disabled={!s.tersedia}
-                className={`${btnOutline} w-full sm:w-auto`}
+                onClick={() => unduhSertifikat(item)}
+                disabled={mengunduh === item.id}
+                className={`${btnPrimary} w-full sm:w-auto`}
               >
                 <Download size={16} />
-                Unduh sertifikat
+                {mengunduh === item.id
+                  ? "Mengunduh..."
+                  : "Unduh Sertifikat"}
               </button>
             </Card>
           ))}

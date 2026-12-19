@@ -1,4 +1,3 @@
-
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -8,7 +7,7 @@ use App\Http\Controllers\Api\MateriController;
 use App\Http\Controllers\Api\PelatihanController;
 use App\Http\Controllers\Api\EvaluasiPelatihanController;
 use App\Http\Controllers\Api\HasilKaryaController;
-
+use App\Http\Controllers\Api\SertifikatController;
 
 // REGISTER
 Route::post('/register', [AuthController::class, 'register']);
@@ -28,6 +27,12 @@ Route::get('/materi', [MateriController::class, 'index']);
 
 // API YANG DILINDUNGI JWT
 Route::middleware('auth:api')->group(function () {
+    
+    // KELOLA SERTIFIKAT
+    Route::get('/sertifikat', [SertifikatController::class, 'index']);
+    Route::post('/sertifikat', [SertifikatController::class, 'store']);
+    Route::get('/sertifikat/{id}/download', [SertifikatController::class, 'download']);
+    Route::delete('/sertifikat/{id}', [SertifikatController::class, 'destroy']);
 
     // LOGOUT
     Route::post('/logout', [AuthController::class, 'logout']);
@@ -69,7 +74,7 @@ Route::middleware('auth:api')->group(function () {
     Route::put('/materi/{id}', [MateriController::class, 'update']);
     Route::delete('/materi/{id}', [MateriController::class, 'destroy']);
 
-        // KELOLA KARYA PESERTA
+    // KELOLA KARYA PESERTA
     Route::get('/hasil-karya', [HasilKaryaController::class, 'index']);
     Route::post('/hasil-karya', [HasilKaryaController::class, 'store']);
     Route::post('/hasil-karya/import', [HasilKaryaController::class, 'import']);

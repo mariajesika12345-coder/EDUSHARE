@@ -24,6 +24,7 @@ import {
   Play,
   Presentation,
   Gamepad2,
+  ChevronDown,
 } from "lucide-react";
 
 const initialBerita = [
@@ -38,29 +39,6 @@ const initialBerita = [
     judul: "Kumpulan Karya Pembelajaran Digital",
     isi: "Hasil karya peserta pelatihan mulai dikumpulkan sebagai dokumentasi dan bahan berbagi antarguru.",
     tanggal: "10 September 2026",
-  },
-];
-const initialSertifikat = [
-  {
-    id: 1,
-    judul: "Pemanfaatan Generative AI untuk Pembelajaran",
-    tanggal: "3 September 2026",
-    status: "Sertifikat tersedia",
-    peserta: ["Siti Rahmawati", "Andi Saputra", "Dewi Lestari", "Budi Santoso"],
-  },
-  {
-    id: 2,
-    judul: "Pembuatan Media Ajar Digital",
-    tanggal: "27 Oktober 2026",
-    status: "Menunggu pelatihan selesai",
-    peserta: ["Siti Rahmawati", "Andi Saputra"],
-  },
-  {
-    id: 3,
-    judul: "Pengembangan Modul Pembelajaran Interaktif",
-    tanggal: "3 November 2026",
-    status: "Menunggu pelatihan selesai",
-    peserta: ["Dewi Lestari", "Budi Santoso"],
   },
 ];
 
@@ -78,7 +56,32 @@ const menu = [
   { key: "testimoni", label: "Kelola Testimoni Peserta", icon: Heart },
   { key: "skill", label: "Pengembangan Skill", icon: BookOpen },
 ];
-
+const kelompokMenu = [
+  {
+    key: "pengguna",
+    label: "Manajemen Pengguna",
+    icon: Users,
+    items: ["pengguna"],
+  },
+  {
+    key: "pelatihan",
+    label: "Manajemen Pelatihan",
+    icon: CalendarDays,
+    items: ["pendaftaran", "pelatihan"],
+  },
+  {
+    key: "konten",
+    label: "Konten & Publikasi",
+    icon: BookOpen,
+    items: ["materi", "karya", "berita", "galeri"],
+  },
+  {
+    key: "pengembangan",
+    label: "Evaluasi & Pengembangan",
+    icon: ClipboardCheck,
+    items: ["evaluasi", "sertifikat", "testimoni", "skill"],
+  },
+];
 const routeAdmin = {
   beranda: "/admin/dashboard",
   pengguna: "/admin/pengguna",
@@ -2128,10 +2131,16 @@ function KelolaKarya({ data, setData }) {
                 <div className="min-w-0">
                   <h3 className="font-semibold text-slate-800">{item.judul}</h3>
                   <p className="mt-1 text-sm text-slate-500">
-                    Pengirim: {item.user?.name || item.nama_peserta || item.nama_pemilik || "Tidak diketahui"}
+                    Pengirim:{" "}
+                    {item.user?.name ||
+                      item.nama_peserta ||
+                      item.nama_pemilik ||
+                      "Tidak diketahui"}
                   </p>
                   {item.deskripsi && (
-                    <p className="mt-2 text-sm text-slate-600">{item.deskripsi}</p>
+                    <p className="mt-2 text-sm text-slate-600">
+                      {item.deskripsi}
+                    </p>
                   )}
                   <p className="mt-2 break-all text-xs text-slate-500">
                     File: {item.nama_file}
@@ -2619,86 +2628,311 @@ function EvaluasiAdmin({ data, pendaftaran = [], pelatihan = [] }) {
   );
 }
 
-function KelolaSertifikat({ data }) {
-  const [pelatihanTerpilih, setPelatihanTerpilih] = useState(null);
+
+
+function KelolaSertifikat({ data, guru, pelatihan, setSertifikat }) {
+  const [userId, setUserId] = useState("");
+  const [pelatihanId, setPelatihanId] = useState("");
+  const [nomor, setNomor] = useState("");
+  const [tanggal, setTanggal] = useState(
+    new Date().toISOString().split("T")[0]
+  );
+  const [loading, setLoading] = useState(false);
+  const [pesan, setPesan] = useState("");
+  const [konfirmasi, setKonfirmasi] = useState(null);
+
+  const token = sessionStorage.getItem("edushare_token");
+
+  // PROSES TERBITKAN SERTIFIKAT
+  const prosesTerbitkanSertifikat = async () => {
+    setLoading(true);
+    setPesan("");
+
+    try {
+      const response = await fetch(`${API_URL}/sertifikat`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          user_id: userId,
+          pelatihan_id: pelatihanId,
+          nomor_sertifikat: nomor,
+          tanggal_terbit: tanggal,
+        }),
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          hasil.message || "Gagal menerbitkan sertifikat."
+        );
+      }
+
+      setSertifikat((prev) => [hasil.data, ...prev]);
+
+      setUserId("");
+      setPelatihanId("");
+      setNomor("");
+
+      setPesan("Sertifikat berhasil diterbitkan dan PDF telah dibuat.");
+    } catch (error) {
+      setPesan(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // MEMBUKA KONFIRMASI TERBITKAN
+  const terbitkanSertifikat = (e) => {
+    e.preventDefault();
+    setKonfirmasi({ jenis: "terbitkan" });
+  };
+
+  // PROSES HAPUS SERTIFIKAT
+  const prosesHapusSertifikat = async (id) => {
+    setLoading(true);
+    setPesan("");
+
+    try {
+      const response = await fetch(`${API_URL}/sertifikat/${id}`, {
+        method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal menghapus sertifikat.");
+      }
+
+      setSertifikat((prev) => prev.filter((item) => item.id !== id));
+      setPesan("Sertifikat berhasil dihapus.");
+    } catch (error) {
+      setPesan(error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  // MEMBUKA KONFIRMASI HAPUS
+  const hapusSertifikat = (id) => {
+    setKonfirmasi({ jenis: "hapus", id });
+  };
+
+  // MENJALANKAN AKSI SETELAH DIKONFIRMASI
+  const jalankanKonfirmasi = async () => {
+    const aksi = konfirmasi;
+    setKonfirmasi(null);
+
+    if (!aksi) return;
+
+    if (aksi.jenis === "terbitkan") {
+      await prosesTerbitkanSertifikat();
+    } else if (aksi.jenis === "hapus") {
+      await prosesHapusSertifikat(aksi.id);
+    }
+  };
 
   return (
     <>
       <SectionTitle
         title="Kelola Sertifikat Peserta"
-        desc="Pantau sertifikat dan peserta yang berhak menerimanya."
+        desc="Terbitkan dan kelola sertifikat pelatihan guru."
       />
 
-      <div className="space-y-4">
-        {data.map((item) => {
-          const tersedia = item.status === "Sertifikat tersedia";
-          const terbuka = pelatihanTerpilih === item.id;
+      <Card>
+        <h3 className="text-lg font-bold text-slate-800 mb-4">
+          Terbitkan Sertifikat Baru
+        </h3>
 
-          return (
-            <Card key={item.id}>
-              <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <form onSubmit={terbitkanSertifikat} className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Pilih Guru
+            </label>
+            <select
+              value={userId}
+              onChange={(e) => setUserId(e.target.value)}
+              required
+              className="w-full border rounded-xl p-3"
+            >
+              <option value="">-- Pilih Guru --</option>
+              {guru.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.nama} - {item.email}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Pilih Pelatihan
+            </label>
+            <select
+              value={pelatihanId}
+              onChange={(e) => setPelatihanId(e.target.value)}
+              required
+              className="w-full border rounded-xl p-3"
+            >
+              <option value="">-- Pilih Pelatihan --</option>
+              {pelatihan.map((item) => (
+                <option key={item.id} value={item.id}>
+                  {item.nama_pelatihan}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Nomor Sertifikat
+            </label>
+            <input
+              type="text"
+              value={nomor}
+              onChange={(e) => setNomor(e.target.value)}
+              placeholder="Contoh: EDU/2026/001"
+              required
+              className="w-full border rounded-xl p-3"
+            />
+          </div>
+
+          <div>
+            <label className="block text-sm font-medium mb-2">
+              Tanggal Terbit
+            </label>
+            <input
+              type="date"
+              value={tanggal}
+              onChange={(e) => setTanggal(e.target.value)}
+              required
+              className="w-full border rounded-xl p-3"
+            />
+          </div>
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="bg-blue-700 hover:bg-blue-800 text-white px-5 py-3 rounded-xl font-semibold disabled:opacity-50"
+          >
+            Terbitkan Sertifikat
+          </button>
+        </form>
+
+        {pesan && (
+          <p className="mt-4 text-sm font-medium text-blue-700">
+            {pesan}
+          </p>
+        )}
+      </Card>
+
+      <Card>
+        <h3 className="text-lg font-bold text-slate-800 mb-4">
+          Daftar Sertifikat
+        </h3>
+
+        {data.length === 0 ? (
+          <p className="text-slate-500 text-sm">
+            Belum ada sertifikat yang diterbitkan.
+          </p>
+        ) : (
+          <div className="space-y-3">
+            {data.map((item) => (
+              <div
+                key={item.id}
+                className="border rounded-xl p-4 flex flex-wrap justify-between gap-3"
+              >
                 <div>
-                  <h3 className="font-semibold text-slate-800">{item.judul}</h3>
-                  <p className="mt-2 text-sm text-slate-500">
-                    <CalendarDays size={15} className="mr-1 inline" />
-                    {item.tanggal}
+                  <p className="font-bold text-slate-800">
+                    {item.nama_peserta}
                   </p>
-                  <p className="mt-1 text-sm text-slate-500">
-                    {item.peserta.length} peserta
+                  <p className="text-sm text-slate-600">
+                    {item.judul_pelatihan}
                   </p>
-                  <div className="mt-3">
-                    <Badge success={tersedia}>{item.status}</Badge>
-                  </div>
+                  <p className="text-xs text-slate-500 mt-1">
+                    Nomor: {item.nomor_sertifikat}
+                  </p>
+                  <p className="text-xs text-slate-500">
+                    Tanggal terbit: {item.tanggal_terbit}
+                  </p>
                 </div>
 
                 <button
-                  className={btnOutline}
-                  onClick={() => setPelatihanTerpilih(terbuka ? null : item.id)}
+                  type="button"
+                  disabled={loading}
+                  onClick={() => hapusSertifikat(item.id)}
+                  className="text-red-600 border border-red-200 px-4 py-2 rounded-lg hover:bg-red-50 disabled:opacity-50"
                 >
-                  <Users size={16} />
-                  {terbuka ? "Tutup Daftar" : "Lihat Peserta"}
+                  Hapus
                 </button>
               </div>
+            ))}
+          </div>
+        )}
+      </Card>
 
-              {terbuka && (
-                <div className="mt-4 border-t border-storm-100 pt-4">
-                  {item.peserta.map((nama, index) => (
-                    <div
-                      key={`${item.id}-${nama}`}
-                      className="flex items-center justify-between gap-3 border-b border-storm-50 py-3 last:border-0"
-                    >
-                      <div>
-                        <p className="text-sm font-medium text-slate-800">
-                          {nama}
-                        </p>
-                        <p className="text-xs text-slate-500">
-                          Peserta {index + 1}
-                        </p>
-                      </div>
-                      <Badge success={tersedia}>
-                        {tersedia ? "Tersedia" : "Belum tersedia"}
-                      </Badge>
-                    </div>
-                  ))}
-
-                  <p className="mt-3 rounded-lg bg-storm-50 p-3 text-sm leading-6 text-slate-600">
-                    Sertifikat tersedia setelah pelatihan selesai dan peserta
-                    memenuhi persyaratan.
-                  </p>
-                </div>
+      {/* POP-UP KONFIRMASI */}
+      {konfirmasi && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-orange-50">
+              {konfirmasi.jenis === "terbitkan" ? (
+                <FileText size={30} className="text-orange-600" />
+              ) : (
+                <Trash2 size={30} className="text-red-600" />
               )}
-            </Card>
-          );
-        })}
-      </div>
+            </div>
 
-      <p className="mt-4 text-xs leading-5 text-slate-500">
-        Data peserta masih berupa contoh. Pembuatan dan unduhan sertifikat PDF
-        otomatis memerlukan integrasi backend Laravel.
-      </p>
+            <h3 className="mt-4 text-center text-xl font-bold text-slate-800">
+              {konfirmasi.jenis === "terbitkan"
+                ? "Terbitkan Sertifikat?"
+                : "Hapus Sertifikat?"}
+            </h3>
+
+            <p className="mt-2 text-center text-sm leading-6 text-slate-500">
+              {konfirmasi.jenis === "terbitkan"
+                ? "Pastikan data guru, pelatihan, dan nomor sertifikat sudah benar. Sertifikat akan diterbitkan dalam bentuk PDF."
+                : "Apakah kamu yakin ingin menghapus sertifikat ini? Data dan file PDF sertifikat akan dihapus."}
+            </p>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                onClick={() => setKonfirmasi(null)}
+                className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+
+              <button
+                type="button"
+                onClick={jalankanKonfirmasi}
+                className={`flex-1 rounded-xl px-4 py-3 text-sm font-semibold text-white ${
+                  konfirmasi.jenis === "terbitkan"
+                    ? "bg-blue-700 hover:bg-blue-800"
+                    : "bg-red-600 hover:bg-red-700"
+                }`}
+              >
+                {konfirmasi.jenis === "terbitkan"
+                  ? "Ya, Terbitkan"
+                  : "Ya, Hapus"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </>
   );
 }
+
 
 function DokumentasiAdmin() {
   const [foto, setFoto] = useState([
@@ -2808,6 +3042,7 @@ export default function DashboardAdmin({ onLogout }) {
   }, [location.pathname, navigate]);
 
   const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [kelompokTerbuka, setKelompokTerbuka] = useState({});
   const [showLogout, setShowLogout] = useState(false);
 
   const [guru, setGuru] = useState([]);
@@ -2909,41 +3144,114 @@ export default function DashboardAdmin({ onLogout }) {
 
     ambilKarya();
   }, []);
-  const [berita, setBerita] = useState(initialBerita);
-  const [sertifikat] = useState(initialSertifikat);
-  
-  useEffect(() => {
-    const fetchGuru = async () => {
-      try {
-        const token = sessionStorage.getItem("edushare_token");
+ const [berita, setBerita] = useState(initialBerita);
+const [sertifikat, setSertifikat] = useState([]);
 
-        const response = await fetch(`${API_URL}/guru`, {
-          headers: {
-            Authorization: `Bearer ${token}`,
-            Accept: "application/json",
-          },
-        });
+// MENGAMBIL DATA SERTIFIKAT DARI DATABASE
+useEffect(() => {
+  const ambilSertifikat = async () => {
+    try {
+      const token = sessionStorage.getItem("edushare_token");
 
-        if (!response.ok) {
-          throw new Error("Gagal mengambil data guru");
-        }
+      const response = await fetch(`${API_URL}/sertifikat`, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
 
-        const data = await response.json();
+      const hasil = await response.json();
 
-        setGuru(
-          data.map((item) => ({
-            id: item.id,
-            nama: item.name,
-            email: item.email,
-          })),
+      if (!response.ok) {
+        throw new Error(
+          hasil.message || "Gagal mengambil data sertifikat."
         );
-      } catch (error) {
-        console.error("Error mengambil data guru:", error);
       }
-    };
 
-    fetchGuru();
-  }, []);
+      setSertifikat(hasil.data || []);
+    } catch (error) {
+      console.error("Gagal mengambil sertifikat:", error);
+    }
+  };
+
+  ambilSertifikat();
+}, []);
+
+  
+
+// MUAT ULANG DATA GURU DAN PELATIHAN SAAT MENU SERTIFIKAT DIBUKA
+
+// MENGAMBIL DATA GURU DAN PELATIHAN
+useEffect(() => {
+  let aktif = true;
+
+  const ambilDataGuruPelatihan = async () => {
+    const token = sessionStorage.getItem("edushare_token");
+
+    try {
+      const [responseGuru, responsePelatihan] = await Promise.all([
+        fetch(`${API_URL}/guru`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }),
+        fetch(`${API_URL}/pelatihan`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        }),
+      ]);
+
+      const [hasilGuru, hasilPelatihan] = await Promise.all([
+        responseGuru.json(),
+        responsePelatihan.json(),
+      ]);
+
+      if (!responseGuru.ok) {
+        throw new Error(
+          hasilGuru.message || "Gagal mengambil data guru."
+        );
+      }
+
+      if (!responsePelatihan.ok) {
+        throw new Error(
+          hasilPelatihan.message || "Gagal mengambil data pelatihan."
+        );
+      }
+
+      const daftarGuru = Array.isArray(hasilGuru)
+        ? hasilGuru
+        : hasilGuru.data || [];
+
+      const daftarPelatihan = Array.isArray(hasilPelatihan)
+        ? hasilPelatihan
+        : hasilPelatihan.data || [];
+
+      if (aktif) {
+        setGuru(
+          daftarGuru.map((item) => ({
+            id: item.id,
+            nama: item.name || item.nama || "",
+            email: item.email || "",
+          }))
+        );
+
+        setPelatihan(daftarPelatihan);
+      }
+    } catch (error) {
+      console.error("Gagal mengambil Guru dan Pelatihan:", error);
+    }
+  };
+
+  ambilDataGuruPelatihan();
+
+  return () => {
+    aktif = false;
+  };
+}, [view]);
+
 
   // Mengambil data pendaftaran dari database
   useEffect(() => {
@@ -2959,6 +3267,7 @@ export default function DashboardAdmin({ onLogout }) {
         });
 
         const hasil = await response.json();
+        console.log("Data Pendaftaran:", hasil);
 
         setPendaftaran(hasil.data || []);
       } catch (error) {
@@ -2997,7 +3306,14 @@ export default function DashboardAdmin({ onLogout }) {
       />
     ),
 
-    sertifikat: <KelolaSertifikat data={sertifikat} />,
+    sertifikat: (
+  <KelolaSertifikat
+    data={sertifikat}
+    guru={guru}
+    pelatihan={pelatihan}
+    setSertifikat={setSertifikat}
+  />
+),
     galeri: <DokumentasiAdmin />,
     testimoni: (
       <DataSederhanaAdmin
@@ -3072,33 +3388,103 @@ export default function DashboardAdmin({ onLogout }) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-3 py-6">
+        <div className="flex-1 overflow-y-auto px-3 py-5">
           <p className="mb-3 px-3 text-xs font-semibold uppercase tracking-wider text-slate-400">
-            Menu utama
+            Menu Utama
           </p>
 
-          <nav className="space-y-1.5" aria-label="Menu admin">
-            {menu.map((item) => {
-              const Icon = item.icon;
-              const aktif = view === item.key;
+          <nav className="space-y-2" aria-label="Menu admin">
+            {/* BERANDA */}
+            <button
+              onClick={() => {
+                setView("beranda");
+                setSidebarOpen(false);
+              }}
+              aria-current={view === "beranda" ? "page" : undefined}
+              className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium transition ${
+                view === "beranda"
+                  ? "bg-storm-600 text-white shadow-sm"
+                  : "text-slate-600 hover:bg-storm-50"
+              }`}
+            >
+              <LayoutDashboard size={19} />
+              Beranda
+            </button>
+
+            {/* KELOMPOK MENU */}
+            {kelompokMenu.map((kelompok) => {
+              const Icon = kelompok.icon;
+
+              const terbuka =
+                kelompokTerbuka[kelompok.key] || kelompok.items.includes(view);
 
               return (
-                <button
-                  key={item.key}
-                  onClick={() => {
-                    setView(item.key);
-                    setSidebarOpen(false);
-                  }}
-                  aria-current={aktif ? "page" : undefined}
-                  className={`flex min-h-11 w-full items-center gap-3 rounded-xl px-3.5 py-3 text-left text-sm font-medium transition ${
-                    aktif
-                      ? "bg-storm-600 text-white shadow-sm"
-                      : "text-slate-600 hover:bg-storm-50 hover:text-slate-800"
-                  }`}
-                >
-                  <Icon size={18} className="shrink-0" />
-                  <span>{item.label}</span>
-                </button>
+                <div key={kelompok.key} className="pt-1">
+                  {/* JUDUL KELOMPOK */}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setKelompokTerbuka((prev) => ({
+                        ...prev,
+                        [kelompok.key]: !terbuka,
+                      }))
+                    }
+                    aria-expanded={terbuka}
+                    className={`flex w-full items-center justify-between rounded-xl px-3.5 py-3 text-left transition ${
+                      terbuka
+                        ? "bg-storm-50 text-storm-700"
+                        : "text-slate-600 hover:bg-storm-50"
+                    }`}
+                  >
+                    <span className="flex items-center gap-3 text-sm font-semibold">
+                      <Icon size={19} className="shrink-0" />
+                      {kelompok.label}
+                    </span>
+
+                    <ChevronDown
+                      size={17}
+                      className={`shrink-0 transition-transform duration-200 ${
+                        terbuka ? "rotate-180" : ""
+                      }`}
+                    />
+                  </button>
+
+                  {/* SUBMENU */}
+                  {terbuka && (
+                    <div className="ml-5 mt-1 space-y-1 border-l-2 border-storm-100 pl-3">
+                      {kelompok.items.map((key) => {
+                        const item = menu.find(
+                          (menuItem) => menuItem.key === key,
+                        );
+
+                        if (!item) return null;
+
+                        const SubIcon = item.icon;
+                        const aktif = view === item.key;
+
+                        return (
+                          <button
+                            key={item.key}
+                            type="button"
+                            onClick={() => {
+                              setView(item.key);
+                              setSidebarOpen(false);
+                            }}
+                            aria-current={aktif ? "page" : undefined}
+                            className={`flex min-h-10 w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm transition ${
+                              aktif
+                                ? "bg-storm-600 font-semibold text-white shadow-sm"
+                                : "text-slate-600 hover:bg-storm-50 hover:text-storm-700"
+                            }`}
+                          >
+                            <SubIcon size={17} className="shrink-0" />
+                            <span>{item.label}</span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
               );
             })}
           </nav>
