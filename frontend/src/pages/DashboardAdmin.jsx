@@ -2300,6 +2300,233 @@ function KelolaBerita({ data, setData }) {
   );
 }
 
+function KelolaTestimoni() {
+  const [daftar, setDaftar] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [sedangMenghapus, setSedangMenghapus] = useState(false);
+  const [testimoniAkanDihapus, setTestimoniAkanDihapus] = useState(null);
+  const [notifikasi, setNotifikasi] = useState({
+    tampil: false,
+    tipe: "",
+    pesan: "",
+  });
+
+  const ambilTestimoni = async () => {
+    try {
+      const token = sessionStorage.getItem("edushare_token");
+
+      const response = await fetch(`${API_URL}/testimoni`, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal mengambil data testimoni.");
+      }
+
+      setDaftar(hasil.data || []);
+    } catch (error) {
+      setNotifikasi({
+        tampil: true,
+        tipe: "error",
+        pesan: error.message || "Tidak dapat terhubung ke server.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    ambilTestimoni();
+  }, []);
+
+  const hapusTestimoni = async () => {
+    if (!testimoniAkanDihapus) return;
+
+    try {
+      setSedangMenghapus(true);
+      const token = sessionStorage.getItem("edushare_token");
+
+      const response = await fetch(
+        `${API_URL}/testimoni/${testimoniAkanDihapus.id}`,
+        {
+          method: "DELETE",
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        },
+      );
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal menghapus testimoni.");
+      }
+
+      setDaftar((prev) =>
+        prev.filter((item) => item.id !== testimoniAkanDihapus.id),
+      );
+      setTestimoniAkanDihapus(null);
+
+      setNotifikasi({
+        tampil: true,
+        tipe: "success",
+        pesan: hasil.message || "Testimoni berhasil dihapus.",
+      });
+    } catch (error) {
+      setTestimoniAkanDihapus(null);
+      setNotifikasi({
+        tampil: true,
+        tipe: "error",
+        pesan: error.message || "Tidak dapat terhubung ke server.",
+      });
+    } finally {
+      setSedangMenghapus(false);
+    }
+  };
+
+  return (
+    <>
+      <SectionTitle
+        title="Kelola Testimoni Peserta"
+        desc="Lihat testimoni yang dibagikan guru setelah mengikuti pelatihan."
+      />
+
+      {loading ? (
+        <Card>
+          <p className="text-center text-sm text-slate-500">
+            Sedang mengambil data testimoni...
+          </p>
+        </Card>
+      ) : daftar.length === 0 ? (
+        <EmptyState
+          icon={Heart}
+          title="Belum ada testimoni"
+          desc="Testimoni yang dikirim oleh guru akan ditampilkan di sini."
+        />
+      ) : (
+        <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+          {daftar.map((item) => (
+            <Card key={item.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <Heart size={23} className="text-storm-500" />
+                  <p className="mt-3 text-sm leading-6 text-slate-600">
+                    “{item.isi}”
+                  </p>
+                  <p className="mt-4 text-sm font-semibold text-slate-800">
+                    {item.nama || item.user?.name || "Guru"}
+                  </p>
+                  <p className="mt-1 text-xs text-slate-400">
+                    {item.created_at
+                      ? new Date(item.created_at).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                        })
+                      : ""}
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setTestimoniAkanDihapus(item)}
+                  title="Hapus testimoni"
+                  className="shrink-0 rounded-lg p-2 text-rose-600 transition hover:bg-rose-50"
+                >
+                  <Trash2 size={17} />
+                </button>
+              </div>
+            </Card>
+          ))}
+        </div>
+      )}
+
+      {testimoniAkanDihapus && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-50">
+              <Trash2 size={30} className="text-rose-600" />
+            </div>
+
+            <div className="mt-4 text-center">
+              <h3 className="text-xl font-bold text-slate-800">
+                Hapus Testimoni?
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                Apakah Anda yakin ingin menghapus testimoni dari{" "}
+                <b>{testimoniAkanDihapus.nama || "Guru"}</b>?
+              </p>
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                disabled={sedangMenghapus}
+                onClick={() => setTestimoniAkanDihapus(null)}
+                className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={sedangMenghapus}
+                onClick={hapusTestimoni}
+                className="flex-1 rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {sedangMenghapus ? "Menghapus..." : "Ya, Hapus"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {notifikasi.tampil && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
+            <div
+              className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${
+                notifikasi.tipe === "success"
+                  ? "bg-emerald-50 text-emerald-600"
+                  : "bg-rose-50 text-rose-600"
+              }`}
+            >
+              {notifikasi.tipe === "success" ? (
+                <CheckCircle2 size={36} />
+              ) : (
+                <X size={36} />
+              )}
+            </div>
+            <h3 className="mt-4 text-xl font-bold text-slate-800">
+              {notifikasi.tipe === "success"
+                ? "Berhasil!"
+                : "Terjadi Kesalahan"}
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              {notifikasi.pesan}
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                setNotifikasi({ tampil: false, tipe: "", pesan: "" })
+              }
+              className="mt-6 w-full rounded-xl bg-storm-500 px-4 py-3 text-sm font-semibold text-white hover:bg-storm-600"
+            >
+              Mengerti
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
 function DataSederhanaAdmin({ title, desc, items = [] }) {
   return (
     <>
@@ -3315,24 +3542,7 @@ useEffect(() => {
   />
 ),
     galeri: <DokumentasiAdmin />,
-    testimoni: (
-      <DataSederhanaAdmin
-        title="Kelola Testimoni Peserta"
-        desc="Lihat testimoni yang dibagikan guru setelah mengikuti pelatihan."
-        items={[
-          {
-            judul: "Siti Rahmawati",
-            keterangan:
-              "Materi pelatihan mudah dipahami dan bisa diterapkan saat membuat media pembelajaran.",
-          },
-          {
-            judul: "Andi Saputra",
-            keterangan:
-              "Kegiatan membantu saya mendapatkan ide baru untuk membuat media ajar digital.",
-          },
-        ]}
-      />
-    ),
+   testimoni: <KelolaTestimoni />,
     skill: (
       <DataSederhanaAdmin
         title="Pengembangan Skill"

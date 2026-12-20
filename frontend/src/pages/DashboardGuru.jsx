@@ -1850,33 +1850,99 @@ function Evaluasi() {
   );
 }
 
-// TESTIMONI PESERTA
+
+
 function Testimoni() {
-  const [nama, setNama] = useState("");
   const [isi, setIsi] = useState("");
-  const [daftar, setDaftar] = useState([
-    {
-      id: 201,
-      nama: "Siti Rahmawati",
-      isi: "Materi pelatihan mudah dipahami dan bisa diterapkan saat membuat media pembelajaran.",
-    },
-    {
-      id: 202,
-      nama: "Andi Saputra",
-      isi: "Kegiatan ini menambah ide baru untuk membuat pembelajaran lebih menarik.",
-    },
-  ]);
+  const [daftar, setDaftar] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [mengirim, setMengirim] = useState(false);
+  const [pesan, setPesan] = useState("");
+  const [berhasil, setBerhasil] = useState(false);
 
-  const kirim = (e) => {
+  // Mengambil testimoni dari database
+  const ambilTestimoni = async () => {
+    try {
+      const token = sessionStorage.getItem("edushare_token");
+
+      const response = await fetch(`${API_URL}/testimoni`, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal mengambil testimoni.");
+      }
+
+      setDaftar(hasil.data || []);
+    } catch (error) {
+      setPesan(error.message || "Tidak dapat terhubung ke server.");
+      setBerhasil(false);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    ambilTestimoni();
+  }, []);
+
+  // Mengirim testimoni ke database
+  const kirim = async (e) => {
     e.preventDefault();
-    if (!nama.trim() || !isi.trim()) return;
 
-    setDaftar((prev) => [
-      { id: Date.now(), nama: nama.trim(), isi: isi.trim() },
-      ...prev,
-    ]);
-    setNama("");
-    setIsi("");
+    if (!isi.trim()) return;
+
+    const token = sessionStorage.getItem("edushare_token");
+
+    if (!token) {
+      setPesan("Sesi login berakhir. Silakan login kembali.");
+      setBerhasil(false);
+      return;
+    }
+
+    try {
+      setMengirim(true);
+      setPesan("");
+
+      const response = await fetch(`${API_URL}/testimoni`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          isi: isi.trim(),
+        }),
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(
+          hasil.errors?.isi?.[0] ||
+          hasil.message ||
+          "Gagal mengirim testimoni."
+        );
+      }
+
+      setIsi("");
+      setPesan(hasil.message || "Testimoni berhasil dikirim.");
+      setBerhasil(true);
+
+      await ambilTestimoni();
+    } catch (error) {
+      setPesan(error.message || "Terjadi kesalahan saat mengirim testimoni.");
+      setBerhasil(false);
+    } finally {
+      setMengirim(false);
+    }
   };
 
   return (
@@ -1888,22 +1954,6 @@ function Testimoni() {
 
       <Card className="mb-6 max-w-2xl">
         <form onSubmit={kirim} className="space-y-4">
-          <div>
-            <label
-              htmlFor="nama-testimoni"
-              className="mb-1 block text-sm font-medium text-storm-800"
-            >
-              Nama peserta
-            </label>
-            <input
-              id="nama-testimoni"
-              required
-              value={nama}
-              onChange={(e) => setNama(e.target.value)}
-              className={inputClass}
-              placeholder="Masukkan nama"
-            />
-          </div>
           <div>
             <label
               htmlFor="isi-testimoni"
@@ -1921,25 +1971,47 @@ function Testimoni() {
               placeholder="Ceritakan pengalaman Anda"
             />
           </div>
-          <button className={btnPrimary} type="submit">
+
+          {pesan && (
+            <div
+              className={`rounded-lg p-3 text-sm ${
+                berhasil
+                  ? "bg-emerald-50 text-emerald-700"
+                  : "bg-red-50 text-red-700"
+              }`}
+            >
+              {pesan}
+            </div>
+          )}
+
+          <button
+            className={btnPrimary}
+            type="submit"
+            disabled={mengirim || !isi.trim()}
+          >
             <Send size={16} />
-            Kirim testimoni
+            {mengirim ? "Mengirim..." : "Kirim testimoni"}
           </button>
         </form>
       </Card>
 
-      {daftar.length === 0 ? (
+      {loading ? (
+        <EmptyState pesan="Sedang mengambil data testimoni..." />
+      ) : daftar.length === 0 ? (
         <EmptyState pesan="Belum ada testimoni peserta." />
       ) : (
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {daftar.map((item) => (
             <Card key={item.id}>
-              <MessageSquareQuote size={24} className="text-storm-500" />
+              <MessageSquareQuote
+                size={24}
+                className="text-storm-500"
+              />
               <p className="mt-3 text-sm leading-6 text-storm-600">
                 “{item.isi}”
               </p>
               <p className="mt-4 text-sm font-semibold text-storm-800">
-                {item.nama}
+                {item.nama || item.user?.name || "Guru"}
               </p>
             </Card>
           ))}
