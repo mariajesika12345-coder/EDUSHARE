@@ -2021,56 +2021,148 @@ function Testimoni() {
   );
 }
 
-// PENGEMBANGAN SKILL
-const skillData = [
-  {
-    id: 1,
-    kategori: "Media Pembelajaran",
-    judul: "Membuat Kuis Interaktif",
-    deskripsi:
-      "Mempelajari cara menyusun kuis sederhana untuk membantu siswa memahami materi.",
-  },
-  {
-    id: 2,
-    kategori: "Teknologi Digital",
-    judul: "Menyusun Modul Digital",
-    deskripsi:
-      "Mengembangkan modul pembelajaran yang rapi, mudah dibaca, dan dapat dibagikan.",
-  },
-  {
-    id: 3,
-    kategori: "Generative AI",
-    judul: "Membuat Konten Pembelajaran",
-    deskripsi:
-      "Mengenal pemanfaatan alat digital untuk membantu menyiapkan ide dan konten pembelajaran.",
-  },
-];
-
+ // PENGEMBANGAN SKILL
 function PengembanganSkill() {
+  const [skillData, setSkillData] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [pesan, setPesan] = useState("");
+
+  useEffect(() => {
+    const ambilSkill = async () => {
+      const token = sessionStorage.getItem("edushare_token");
+
+      if (!token) {
+        setPesan("Sesi login berakhir. Silakan login kembali.");
+        setLoading(false);
+        return;
+      }
+
+      try {
+        const response = await fetch(`${API_URL}/skill`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+          throw new Error(
+            hasil.message || "Gagal mengambil informasi skill."
+          );
+        }
+
+        setSkillData(hasil.data || []);
+      } catch (error) {
+        setPesan(error.message || "Tidak dapat terhubung ke server.");
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    ambilSkill();
+  }, []);
+
   return (
     <>
       <SectionTitle
         title="Pengembangan Skill"
-        desc="Jelajahi topik untuk mendukung pengembangan keterampilan guru."
+        desc="Temukan berbagai topik untuk meningkatkan keterampilan dan kemampuan dalam mengembangkan pembelajaran."
       />
-      {skillData.length === 0 ? (
-        <EmptyState pesan="Informasi pengembangan skill akan ditampilkan setelah tersedia." />
+
+      {/* Banner pengantar */}
+      <div className="relative mb-7 overflow-hidden rounded-xl bg-storm-500 p-6 text-white shadow-sm md:p-7">
+        <div className="relative z-10 max-w-2xl">
+          <div className="mb-4 flex h-11 w-11 items-center justify-center rounded-xl bg-white/15">
+            <Sparkles size={23} className="text-white" />
+          </div>
+
+          <h2 className="text-xl font-bold text-white md:text-2xl">
+            Terus Kembangkan Potensi Anda!
+          </h2>
+
+          <p className="mt-2 text-sm leading-6 text-white/90 md:text-base">
+            Tingkatkan kemampuan mengajar melalui berbagai informasi
+            pengembangan skill yang tersedia di EDUSHARE.
+          </p>
+        </div>
+
+        <div className="pointer-events-none absolute -right-10 -top-16 h-48 w-48 rounded-full border-[22px] border-white/10" />
+        <div className="pointer-events-none absolute -bottom-24 right-32 h-40 w-40 rounded-full bg-white/10" />
+      </div>
+
+      {/* Judul daftar skill */}
+      <div className="mb-5 flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+        <div>
+          <h3 className="text-lg font-bold text-storm-800">
+            Topik Pengembangan Skill
+          </h3>
+          <p className="mt-1 text-sm text-storm-500">
+            Informasi keterampilan yang dapat Anda pelajari.
+          </p>
+        </div>
+
+        {!loading && !pesan && (
+          <span className="w-fit rounded-lg border border-storm-100 bg-white px-3 py-2 text-xs font-semibold text-storm-600">
+            {skillData.length} Topik tersedia
+          </span>
+        )}
+      </div>
+
+      {/* Kondisi loading */}
+      {loading ? (
+        <div className="rounded-xl border border-storm-100 bg-white p-10 text-center">
+          <div className="mx-auto mb-3 h-8 w-8 animate-spin rounded-full border-4 border-storm-100 border-t-storm-500" />
+          <p className="text-sm text-storm-500">
+            Sedang mengambil informasi skill...
+          </p>
+        </div>
+      ) : pesan ? (
+        <div className="rounded-xl border border-red-100 bg-red-50 p-5 text-sm text-red-700">
+          {pesan}
+        </div>
+      ) : skillData.length === 0 ? (
+        <EmptyState
+          pesan="Informasi pengembangan skill belum tersedia. Silakan kunjungi kembali halaman ini setelah Admin menambahkan informasi baru."
+        />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
-          {skillData.map((item) => (
-            <Card key={item.id}>
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-storm-100 text-storm-600">
-                <Sparkles size={23} />
+          {skillData.map((item, index) => (
+            <Card
+              key={item.id}
+              className="flex flex-col border-storm-100 transition duration-200 hover:border-storm-300 hover:shadow-md"
+            >
+              <div className="flex items-center justify-between">
+                <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-storm-100 text-storm-600">
+                  <Sparkles size={22} />
+                </div>
+
+                <span className="rounded-lg bg-storm-50 px-3 py-1.5 text-xs font-medium text-storm-500">
+                  Skill {String(index + 1).padStart(2, "0")}
+                </span>
               </div>
-              <p className="mt-4 text-xs font-medium text-storm-500">
-                {item.kategori}
-              </p>
-              <h3 className="mt-1 font-semibold text-storm-800">
-                {item.judul}
-              </h3>
-              <p className="mt-2 text-sm leading-6 text-storm-500">
-                {item.deskripsi}
-              </p>
+
+              <div className="mt-5 flex-1">
+                <span className="inline-flex rounded-md bg-storm-100 px-3 py-1 text-xs font-semibold text-storm-700">
+                  {item.kategori}
+                </span>
+
+                <h3 className="mt-3 font-semibold leading-6 text-storm-800">
+                  {item.judul}
+                </h3>
+
+                <p className="mt-2 text-sm leading-6 text-storm-500">
+                  {item.deskripsi}
+                </p>
+              </div>
+
+              <div className="mt-5 border-t border-storm-100 pt-4">
+                <div className="flex items-center gap-2 text-xs font-medium text-storm-500">
+                  <Sparkles size={15} className="text-storm-500" />
+                  <span>Pengembangan kemampuan guru</span>
+                </div>
+              </div>
             </Card>
           ))}
         </div>
@@ -2078,6 +2170,7 @@ function PengembanganSkill() {
     </>
   );
 }
+
 
 // DASHBOARD GURU
 export default function DashboardGuru({ onLogout }) {

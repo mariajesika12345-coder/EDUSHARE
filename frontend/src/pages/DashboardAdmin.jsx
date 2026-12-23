@@ -2527,29 +2527,412 @@ function KelolaTestimoni() {
   );
 }
 
-function DataSederhanaAdmin({ title, desc, items = [] }) {
+function KelolaSkill() {
+  const [daftar, setDaftar] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [form, setForm] = useState({
+    kategori: "",
+    judul: "",
+    deskripsi: "",
+  });
+  const [skillDiedit, setSkillDiedit] = useState(null);
+  const [sedangMenyimpan, setSedangMenyimpan] = useState(false);
+  const [skillAkanDihapus, setSkillAkanDihapus] = useState(null);
+  const [sedangMenghapus, setSedangMenghapus] = useState(false);
+  const [notifikasi, setNotifikasi] = useState({
+    tampil: false,
+    tipe: "",
+    pesan: "",
+  });
+
+  const ambilSkill = async () => {
+    try {
+      const token = sessionStorage.getItem("edushare_token");
+
+      const response = await fetch(`${API_URL}/skill`, {
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal mengambil data skill.");
+      }
+
+      setDaftar(hasil.data || []);
+    } catch (error) {
+      setNotifikasi({
+        tampil: true,
+        tipe: "error",
+        pesan: error.message || "Tidak dapat terhubung ke server.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    ambilSkill();
+  }, []);
+
+  const ubahForm = (e) => {
+    setForm({
+      ...form,
+      [e.target.name]: e.target.value,
+    });
+  };
+
+  const resetForm = () => {
+    setForm({
+      kategori: "",
+      judul: "",
+      deskripsi: "",
+    });
+    setSkillDiedit(null);
+  };
+
+  const simpanSkill = async (e) => {
+    e.preventDefault();
+
+    if (!form.kategori.trim() || !form.judul.trim() || !form.deskripsi.trim()) {
+      setNotifikasi({
+        tampil: true,
+        tipe: "error",
+        pesan: "Semua kolom wajib diisi.",
+      });
+      return;
+    }
+
+    try {
+      setSedangMenyimpan(true);
+      const token = sessionStorage.getItem("edushare_token");
+      const sedangEdit = Boolean(skillDiedit);
+
+      const response = await fetch(
+        sedangEdit ? `${API_URL}/skill/${skillDiedit.id}` : `${API_URL}/skill`,
+        {
+          method: sedangEdit ? "PUT" : "POST",
+          headers: {
+            Accept: "application/json",
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify(form),
+        },
+      );
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal menyimpan data skill.");
+      }
+
+      resetForm();
+      await ambilSkill();
+
+      setNotifikasi({
+        tampil: true,
+        tipe: "success",
+        pesan:
+          hasil.message ||
+          (sedangEdit
+            ? "Informasi skill berhasil diperbarui."
+            : "Informasi skill berhasil ditambahkan."),
+      });
+    } catch (error) {
+      setNotifikasi({
+        tampil: true,
+        tipe: "error",
+        pesan: error.message || "Tidak dapat terhubung ke server.",
+      });
+    } finally {
+      setSedangMenyimpan(false);
+    }
+  };
+
+  const editSkill = (item) => {
+    setSkillDiedit(item);
+    setForm({
+      kategori: item.kategori || "",
+      judul: item.judul || "",
+      deskripsi: item.deskripsi || "",
+    });
+
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const hapusSkill = async () => {
+    if (!skillAkanDihapus) return;
+
+    try {
+      setSedangMenghapus(true);
+      const token = sessionStorage.getItem("edushare_token");
+
+      const response = await fetch(`${API_URL}/skill/${skillAkanDihapus.id}`, {
+        method: "DELETE",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal menghapus informasi skill.");
+      }
+
+      setDaftar((prev) =>
+        prev.filter((item) => item.id !== skillAkanDihapus.id),
+      );
+      setSkillAkanDihapus(null);
+
+      setNotifikasi({
+        tampil: true,
+        tipe: "success",
+        pesan: hasil.message || "Informasi skill berhasil dihapus.",
+      });
+    } catch (error) {
+      setSkillAkanDihapus(null);
+      setNotifikasi({
+        tampil: true,
+        tipe: "error",
+        pesan: error.message || "Tidak dapat terhubung ke server.",
+      });
+    } finally {
+      setSedangMenghapus(false);
+    }
+  };
+
   return (
     <>
-      <SectionTitle title={title} desc={desc} />
+      <SectionTitle
+        title="Pengembangan Skill"
+        desc="Kelola informasi dan topik pengembangan keterampilan yang dapat dipelajari oleh guru."
+      />
 
-      {items.length === 0 ? (
+      {/* FORM TAMBAH DAN EDIT */}
+      <Card>
+        <div className="mb-5">
+          <h3 className="text-lg font-bold text-slate-800">
+            {skillDiedit ? "Edit Informasi Skill" : "Tambah Informasi Skill"}
+          </h3>
+          <p className="mt-1 text-sm text-slate-500">
+            Isi informasi keterampilan yang ingin ditampilkan kepada guru.
+          </p>
+        </div>
+
+        <form onSubmit={simpanSkill} className="space-y-4">
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-700">
+              Kategori
+            </label>
+            <input
+              type="text"
+              name="kategori"
+              value={form.kategori}
+              onChange={ubahForm}
+              placeholder="Contoh: Teknologi Pembelajaran"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-storm-500 focus:ring-2 focus:ring-storm-100"
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-700">
+              Judul Skill
+            </label>
+            <input
+              type="text"
+              name="judul"
+              value={form.judul}
+              onChange={ubahForm}
+              placeholder="Masukkan judul pengembangan skill"
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-storm-500 focus:ring-2 focus:ring-storm-100"
+            />
+          </div>
+
+          <div>
+            <label className="mb-2 block text-sm font-semibold text-slate-700">
+              Deskripsi
+            </label>
+            <textarea
+              name="deskripsi"
+              value={form.deskripsi}
+              onChange={ubahForm}
+              rows={4}
+              placeholder="Jelaskan informasi pengembangan skill..."
+              className="w-full rounded-xl border border-slate-200 px-4 py-3 text-sm outline-none transition focus:border-storm-500 focus:ring-2 focus:ring-storm-100"
+            />
+          </div>
+
+          <div className="flex flex-wrap gap-3">
+            <button
+              type="submit"
+              disabled={sedangMenyimpan}
+              className="rounded-xl bg-storm-500 px-5 py-3 text-sm font-semibold text-white transition hover:bg-storm-600 disabled:opacity-50"
+            >
+              {sedangMenyimpan
+                ? "Menyimpan..."
+                : skillDiedit
+                  ? "Simpan Perubahan"
+                  : "Tambah Skill"}
+            </button>
+
+            {skillDiedit && (
+              <button
+                type="button"
+                onClick={resetForm}
+                className="rounded-xl border border-slate-200 px-5 py-3 text-sm font-semibold text-slate-600 transition hover:bg-slate-50"
+              >
+                Batal Edit
+              </button>
+            )}
+          </div>
+        </form>
+      </Card>
+
+      {/* DAFTAR SKILL */}
+      <div className="mb-4 mt-7">
+        <h3 className="text-lg font-bold text-slate-800">
+          Daftar Informasi Skill
+        </h3>
+        <p className="mt-1 text-sm text-slate-500">
+          Informasi yang sudah ditambahkan dan ditampilkan kepada guru.
+        </p>
+      </div>
+
+      {loading ? (
+        <Card>
+          <p className="text-center text-sm text-slate-500">
+            Sedang mengambil data skill...
+          </p>
+        </Card>
+      ) : daftar.length === 0 ? (
         <EmptyState
           icon={BookOpen}
-          title="Belum ada data"
-          desc="Data akan ditampilkan setelah tersedia."
+          title="Belum ada informasi skill"
+          desc="Tambahkan informasi pengembangan skill melalui formulir di atas."
         />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-          {items.map((item, index) => (
-            <Card key={`${item.judul}-${index}`}>
-              <h3 className="font-semibold text-slate-800">{item.judul}</h3>
-              {item.keterangan && (
-                <p className="mt-2 text-sm leading-6 text-slate-500">
-                  {item.keterangan}
-                </p>
-              )}
+          {daftar.map((item) => (
+            <Card key={item.id}>
+              <div className="flex items-start justify-between gap-3">
+                <div className="min-w-0 flex-1">
+                  <span className="inline-flex rounded-lg bg-storm-100 px-3 py-1.5 text-xs font-semibold text-storm-700">
+                    {item.kategori}
+                  </span>
+                  <h3 className="mt-3 font-semibold text-slate-800">
+                    {item.judul}
+                  </h3>
+                  <p className="mt-2 text-sm leading-6 text-slate-500">
+                    {item.deskripsi}
+                  </p>
+                </div>
+
+                <div className="flex shrink-0 gap-1">
+                  <button
+                    type="button"
+                    onClick={() => editSkill(item)}
+                    title="Edit skill"
+                    className="rounded-lg p-2 text-storm-600 transition hover:bg-storm-50"
+                  >
+                    <FileText size={17} />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setSkillAkanDihapus(item)}
+                    title="Hapus skill"
+                    className="rounded-lg p-2 text-rose-600 transition hover:bg-rose-50"
+                  >
+                    <Trash2 size={17} />
+                  </button>
+                </div>
+              </div>
             </Card>
           ))}
+        </div>
+      )}
+
+      {/* KONFIRMASI HAPUS */}
+      {skillAkanDihapus && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl">
+            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-rose-50">
+              <Trash2 size={30} className="text-rose-600" />
+            </div>
+
+            <div className="mt-4 text-center">
+              <h3 className="text-xl font-bold text-slate-800">
+                Hapus Informasi Skill?
+              </h3>
+              <p className="mt-2 text-sm leading-relaxed text-slate-500">
+                Apakah Anda yakin ingin menghapus{" "}
+                <b>{skillAkanDihapus.judul}</b>?
+              </p>
+            </div>
+
+            <div className="mt-6 flex gap-3">
+              <button
+                type="button"
+                disabled={sedangMenghapus}
+                onClick={() => setSkillAkanDihapus(null)}
+                className="flex-1 rounded-xl border border-slate-200 px-4 py-3 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              >
+                Batal
+              </button>
+              <button
+                type="button"
+                disabled={sedangMenghapus}
+                onClick={hapusSkill}
+                className="flex-1 rounded-xl bg-rose-600 px-4 py-3 text-sm font-semibold text-white hover:bg-rose-700 disabled:opacity-50"
+              >
+                {sedangMenghapus ? "Menghapus..." : "Ya, Hapus"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* NOTIFIKASI */}
+      {notifikasi.tampil && (
+        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-slate-900/50 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-sm rounded-2xl bg-white p-6 text-center shadow-2xl">
+            <div
+              className={`mx-auto flex h-16 w-16 items-center justify-center rounded-full ${
+                notifikasi.tipe === "success"
+                  ? "bg-emerald-50 text-emerald-600"
+                  : "bg-rose-50 text-rose-600"
+              }`}
+            >
+              {notifikasi.tipe === "success" ? (
+                <CheckCircle2 size={36} />
+              ) : (
+                <X size={36} />
+              )}
+            </div>
+            <h3 className="mt-4 text-xl font-bold text-slate-800">
+              {notifikasi.tipe === "success"
+                ? "Berhasil!"
+                : "Terjadi Kesalahan"}
+            </h3>
+            <p className="mt-2 text-sm leading-6 text-slate-500">
+              {notifikasi.pesan}
+            </p>
+            <button
+              type="button"
+              onClick={() =>
+                setNotifikasi({ tampil: false, tipe: "", pesan: "" })
+              }
+              className="mt-6 w-full rounded-xl bg-storm-500 px-4 py-3 text-sm font-semibold text-white hover:bg-storm-600"
+            >
+              Mengerti
+            </button>
+          </div>
         </div>
       )}
     </>
@@ -2855,14 +3238,12 @@ function EvaluasiAdmin({ data, pendaftaran = [], pelatihan = [] }) {
   );
 }
 
-
-
 function KelolaSertifikat({ data, guru, pelatihan, setSertifikat }) {
   const [userId, setUserId] = useState("");
   const [pelatihanId, setPelatihanId] = useState("");
   const [nomor, setNomor] = useState("");
   const [tanggal, setTanggal] = useState(
-    new Date().toISOString().split("T")[0]
+    new Date().toISOString().split("T")[0],
   );
   const [loading, setLoading] = useState(false);
   const [pesan, setPesan] = useState("");
@@ -2894,9 +3275,7 @@ function KelolaSertifikat({ data, guru, pelatihan, setSertifikat }) {
       const hasil = await response.json();
 
       if (!response.ok) {
-        throw new Error(
-          hasil.message || "Gagal menerbitkan sertifikat."
-        );
+        throw new Error(hasil.message || "Gagal menerbitkan sertifikat.");
       }
 
       setSertifikat((prev) => [hasil.data, ...prev]);
@@ -2981,9 +3360,7 @@ function KelolaSertifikat({ data, guru, pelatihan, setSertifikat }) {
 
         <form onSubmit={terbitkanSertifikat} className="space-y-4">
           <div>
-            <label className="block text-sm font-medium mb-2">
-              Pilih Guru
-            </label>
+            <label className="block text-sm font-medium mb-2">Pilih Guru</label>
             <select
               value={userId}
               onChange={(e) => setUserId(e.target.value)}
@@ -3055,9 +3432,7 @@ function KelolaSertifikat({ data, guru, pelatihan, setSertifikat }) {
         </form>
 
         {pesan && (
-          <p className="mt-4 text-sm font-medium text-blue-700">
-            {pesan}
-          </p>
+          <p className="mt-4 text-sm font-medium text-blue-700">{pesan}</p>
         )}
       </Card>
 
@@ -3159,7 +3534,6 @@ function KelolaSertifikat({ data, guru, pelatihan, setSertifikat }) {
     </>
   );
 }
-
 
 function DokumentasiAdmin() {
   const [foto, setFoto] = useState([
@@ -3371,114 +3745,107 @@ export default function DashboardAdmin({ onLogout }) {
 
     ambilKarya();
   }, []);
- const [berita, setBerita] = useState(initialBerita);
-const [sertifikat, setSertifikat] = useState([]);
+  const [berita, setBerita] = useState(initialBerita);
+  const [sertifikat, setSertifikat] = useState([]);
 
-// MENGAMBIL DATA SERTIFIKAT DARI DATABASE
-useEffect(() => {
-  const ambilSertifikat = async () => {
-    try {
+  // MENGAMBIL DATA SERTIFIKAT DARI DATABASE
+  useEffect(() => {
+    const ambilSertifikat = async () => {
+      try {
+        const token = sessionStorage.getItem("edushare_token");
+
+        const response = await fetch(`${API_URL}/sertifikat`, {
+          headers: {
+            Accept: "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+        });
+
+        const hasil = await response.json();
+
+        if (!response.ok) {
+          throw new Error(hasil.message || "Gagal mengambil data sertifikat.");
+        }
+
+        setSertifikat(hasil.data || []);
+      } catch (error) {
+        console.error("Gagal mengambil sertifikat:", error);
+      }
+    };
+
+    ambilSertifikat();
+  }, []);
+
+  // MUAT ULANG DATA GURU DAN PELATIHAN SAAT MENU SERTIFIKAT DIBUKA
+
+  // MENGAMBIL DATA GURU DAN PELATIHAN
+  useEffect(() => {
+    let aktif = true;
+
+    const ambilDataGuruPelatihan = async () => {
       const token = sessionStorage.getItem("edushare_token");
 
-      const response = await fetch(`${API_URL}/sertifikat`, {
-        headers: {
-          Accept: "application/json",
-          Authorization: `Bearer ${token}`,
-        },
-      });
+      try {
+        const [responseGuru, responsePelatihan] = await Promise.all([
+          fetch(`${API_URL}/guru`, {
+            headers: {
+              Accept: "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+          fetch(`${API_URL}/pelatihan`, {
+            headers: {
+              Accept: "application/json",
+              Authorization: `Bearer ${token}`,
+            },
+          }),
+        ]);
 
-      const hasil = await response.json();
+        const [hasilGuru, hasilPelatihan] = await Promise.all([
+          responseGuru.json(),
+          responsePelatihan.json(),
+        ]);
 
-      if (!response.ok) {
-        throw new Error(
-          hasil.message || "Gagal mengambil data sertifikat."
-        );
+        if (!responseGuru.ok) {
+          throw new Error(hasilGuru.message || "Gagal mengambil data guru.");
+        }
+
+        if (!responsePelatihan.ok) {
+          throw new Error(
+            hasilPelatihan.message || "Gagal mengambil data pelatihan.",
+          );
+        }
+
+        const daftarGuru = Array.isArray(hasilGuru)
+          ? hasilGuru
+          : hasilGuru.data || [];
+
+        const daftarPelatihan = Array.isArray(hasilPelatihan)
+          ? hasilPelatihan
+          : hasilPelatihan.data || [];
+
+        if (aktif) {
+          setGuru(
+            daftarGuru.map((item) => ({
+              id: item.id,
+              nama: item.name || item.nama || "",
+              email: item.email || "",
+            })),
+          );
+
+          setPelatihan(daftarPelatihan);
+        }
+      } catch (error) {
+        console.error("Gagal mengambil Guru dan Pelatihan:", error);
       }
+    };
 
-      setSertifikat(hasil.data || []);
-    } catch (error) {
-      console.error("Gagal mengambil sertifikat:", error);
-    }
-  };
+    ambilDataGuruPelatihan();
 
-  ambilSertifikat();
-}, []);
-
-  
-
-// MUAT ULANG DATA GURU DAN PELATIHAN SAAT MENU SERTIFIKAT DIBUKA
-
-// MENGAMBIL DATA GURU DAN PELATIHAN
-useEffect(() => {
-  let aktif = true;
-
-  const ambilDataGuruPelatihan = async () => {
-    const token = sessionStorage.getItem("edushare_token");
-
-    try {
-      const [responseGuru, responsePelatihan] = await Promise.all([
-        fetch(`${API_URL}/guru`, {
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }),
-        fetch(`${API_URL}/pelatihan`, {
-          headers: {
-            Accept: "application/json",
-            Authorization: `Bearer ${token}`,
-          },
-        }),
-      ]);
-
-      const [hasilGuru, hasilPelatihan] = await Promise.all([
-        responseGuru.json(),
-        responsePelatihan.json(),
-      ]);
-
-      if (!responseGuru.ok) {
-        throw new Error(
-          hasilGuru.message || "Gagal mengambil data guru."
-        );
-      }
-
-      if (!responsePelatihan.ok) {
-        throw new Error(
-          hasilPelatihan.message || "Gagal mengambil data pelatihan."
-        );
-      }
-
-      const daftarGuru = Array.isArray(hasilGuru)
-        ? hasilGuru
-        : hasilGuru.data || [];
-
-      const daftarPelatihan = Array.isArray(hasilPelatihan)
-        ? hasilPelatihan
-        : hasilPelatihan.data || [];
-
-      if (aktif) {
-        setGuru(
-          daftarGuru.map((item) => ({
-            id: item.id,
-            nama: item.name || item.nama || "",
-            email: item.email || "",
-          }))
-        );
-
-        setPelatihan(daftarPelatihan);
-      }
-    } catch (error) {
-      console.error("Gagal mengambil Guru dan Pelatihan:", error);
-    }
-  };
-
-  ambilDataGuruPelatihan();
-
-  return () => {
-    aktif = false;
-  };
-}, [view]);
-
+    return () => {
+      aktif = false;
+    };
+  }, [view]);
 
   // Mengambil data pendaftaran dari database
   useEffect(() => {
@@ -3534,33 +3901,16 @@ useEffect(() => {
     ),
 
     sertifikat: (
-  <KelolaSertifikat
-    data={sertifikat}
-    guru={guru}
-    pelatihan={pelatihan}
-    setSertifikat={setSertifikat}
-  />
-),
-    galeri: <DokumentasiAdmin />,
-   testimoni: <KelolaTestimoni />,
-    skill: (
-      <DataSederhanaAdmin
-        title="Pengembangan Skill"
-        desc="Kelola informasi pengembangan keterampilan guru."
-        items={[
-          {
-            judul: "Membuat Media Ajar Digital",
-            keterangan:
-              "Latihan membuat kuis, modul, dan presentasi untuk pembelajaran.",
-          },
-          {
-            judul: "Pemanfaatan Teknologi Pembelajaran",
-            keterangan:
-              "Informasi pengembangan keterampilan menggunakan teknologi untuk kegiatan belajar mengajar.",
-          },
-        ]}
+      <KelolaSertifikat
+        data={sertifikat}
+        guru={guru}
+        pelatihan={pelatihan}
+        setSertifikat={setSertifikat}
       />
     ),
+    galeri: <DokumentasiAdmin />,
+    testimoni: <KelolaTestimoni />,
+    skill: <KelolaSkill />,
   };
 
   const judulHalaman =

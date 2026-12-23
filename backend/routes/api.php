@@ -9,6 +9,7 @@ use App\Http\Controllers\Api\EvaluasiPelatihanController;
 use App\Http\Controllers\Api\HasilKaryaController;
 use App\Http\Controllers\Api\SertifikatController;
 use App\Http\Controllers\Api\TestimoniController;
+use App\Http\Controllers\Api\SkillController;
 
 // REGISTER
 Route::post('/register', [AuthController::class, 'register']);
@@ -43,6 +44,12 @@ Route::middleware('auth:api')->group(function () {
      Route::get('/testimoni', [TestimoniController::class, 'index']);
     Route::post('/testimoni', [TestimoniController::class, 'store']);
     Route::delete('/testimoni/{id}', [TestimoniController::class, 'destroy']);
+
+    // PENGEMBANGAN SKILL
+   Route::get('/skill', [SkillController::class, 'index']);
+   Route::post('/skill', [SkillController::class, 'store']);
+   Route::put('/skill/{id}', [SkillController::class, 'update']);
+   Route::delete('/skill/{id}', [SkillController::class, 'destroy']);
     
     // SERTIFIKAT
     Route::get('/sertifikat', [SertifikatController::class, 'index']);
