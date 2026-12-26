@@ -13,6 +13,28 @@ use ZipArchive;
 
 class HasilKaryaController extends Controller
 {
+// HASIL KARYA YANG SUDAH DISETUJUI UNTUK LANDING PAGE
+public function publicIndex()
+{
+    $karya = HasilKarya::with('user:id,name')
+        ->where('status', 'Disetujui')
+        ->latest()
+        ->get()
+        ->map(function ($item) {
+            $item->file_url = asset('storage/' . $item->file_path);
+
+            $item->nama_pemilik = $item->nama_pemilik
+                ?? $item->nama_peserta
+                ?? 'Peserta Pelatihan';
+
+            return $item;
+        });
+
+    return response()->json([
+        'success' => true,
+        'data' => $karya,
+    ], 200);
+}    
     // ADMIN MELIHAT SEMUA KARYA, GURU MELIHAT KARYA UNTUK VERIFIKASI.
     public function index(Request $request)
     {

@@ -1,97 +1,107 @@
+import { useEffect, useState } from "react";
+const API_URL = "http://127.0.0.1:8000/api";
+
+// ...existing code...
 function LandingPage({ onLogin }) {
-  
- const karya = [
-  {
-    kategori: "Media Pembelajaran",
-    judul: "Media Ajar Interaktif",
-    gambar: "/ajar-interaktif.jpg",
-    likes: 12,
-  },
-  {
-    kategori: "Modul Pembelajaran",
-    judul: "Modul Pembelajaran Digital",
-    gambar: "/Kuis-guru.jpg",
-    likes: 8,
-  },
-  {
-    kategori: "Evaluasi Pembelajaran",
-    judul: "Kuis Interaktif",
-    gambar: "/Kuis-siswa.jpg",
-    likes: 15,
-  },
-];
+  // DATA HASIL KARYA DARI DATABASE
+  const [karya, setKarya] = useState([]);
+  const [loadingKarya, setLoadingKarya] = useState(true);
 
-  const berita = [
-  {
-    kategori: "Berita Pelatihan",
-    judul:
-      "PKM Polibatam Latih Guru SMKN 1 Batam Manfaatkan Generative AI",
-    deskripsi:
-      "Berita tentang pelatihan yang dilakukan Polibatam untuk guru SMKN 1 Batam.",
-    tanggal: "3 September 2026",
-    link: "https://smkn1batam.sch.id/pkm-polibatam-latih-guru-smkn-1-batam-manfaatkan-generative-ai-batam-pos/",
-  },
-  {
-    kategori: "Agenda",
-    judul: "Pelatihan dan Pengembangan Kompetensi Guru",
-    deskripsi:
-      "Informasi agenda pelatihan untuk mendukung peningkatan kompetensi guru.",
-  },
-];
-  
-const galeri = [
-  {
-    judul: "Kegiatan Pelatihan Guru",
-    gambar: "/pelatihan-guru.jpg",
-  },
-  {
-    judul: "Penyampaian Materi",
-    gambar: "/penyampaian-materi.jpg",
-  },
-  {
-    judul: "Diskusi dan Praktik",
-    gambar: "/diskusi-praktik.jpg",
-  },
-];
+  useEffect(() => {
+    const ambilKarya = async () => {
+      try {
+        const response = await fetch(`${API_URL}/hasil-karya-publik`);
 
+        if (!response.ok) {
+          throw new Error("Gagal mengambil data hasil karya");
+        }
 
-  const testimoni = [
-    {
-      kutipan:
-        "Kegiatan pelatihan memberikan wawasan dan pengalaman baru yang dapat dimanfaatkan dalam pembelajaran.",
-      nama: "Peserta Pelatihan",
-      peran: "Guru SMKN 1 Batam",
-    },
-    {
-      kutipan:
-        "Dokumentasi materi membantu peserta menemukan kembali informasi pelatihan dengan lebih mudah.",
-      nama: "Peserta Pelatihan",
-      peran: "Guru SMKN 1 Batam",
-    },
-  ];
+        const hasil = await response.json();
+        setKarya(hasil.data || []);
+      } catch (error) {
+        console.error("Gagal mengambil hasil karya:", error);
+      } finally {
+        setLoadingKarya(false);
+      }
+    };
 
-  const skill = [
-    {
-      judul: "Media Ajar Digital",
-      deskripsi:
-        "Mengenal pembuatan media ajar yang menarik dan interaktif.",
-    },
-    {
-      judul: "Modul Pembelajaran",
-      deskripsi:
-        "Mengembangkan dan mendokumentasikan modul pembelajaran.",
-    },
-    {
-      judul: "Pemanfaatan Teknologi",
-      deskripsi:
-        "Mengeksplorasi teknologi untuk mendukung proses belajar mengajar.",
-    },
-  ];
+    ambilKarya();
+  }, []);
+  // DATA BERITA DARI DATABASE
+  const [berita, setBerita] = useState([]);
+  const [loadingBerita, setLoadingBerita] = useState(true);
+
+  useEffect(() => {
+    const ambilBerita = async () => {
+      try {
+        const response = await fetch(`${API_URL}/berita-publik`);
+
+        if (!response.ok) {
+          throw new Error("Gagal mengambil data berita");
+        }
+
+        const hasil = await response.json();
+        setBerita(hasil.data || []);
+      } catch (error) {
+        console.error("Gagal mengambil berita:", error);
+      } finally {
+        setLoadingBerita(false);
+      }
+    };
+
+    ambilBerita();
+  }, []);
+  // DATA GALERI DARI DATABASE
+  const [galeri, setGaleri] = useState([]);
+  const [loadingGaleri, setLoadingGaleri] = useState(true);
+
+  useEffect(() => {
+    const ambilGaleri = async () => {
+      try {
+        const response = await fetch(`${API_URL}/galeri`);
+        if (!response.ok) {
+          throw new Error("Gagal mengambil data galeri");
+        }
+
+        const hasil = await response.json();
+        setGaleri(hasil.data || []);
+      } catch (error) {
+        console.error("Gagal mengambil galeri:", error);
+      } finally {
+        setLoadingGaleri(false);
+      }
+    };
+
+    ambilGaleri();
+  }, []);
+
+  // DATA PENGEMBANGAN SKILL DARI DATABASE
+  const [skill, setSkill] = useState([]);
+  const [loadingSkill, setLoadingSkill] = useState(true);
+
+  useEffect(() => {
+    const ambilSkill = async () => {
+      try {
+        const response = await fetch(`${API_URL}/skill-publik`);
+
+        if (!response.ok) {
+          throw new Error("Gagal mengambil data pengembangan skill.");
+        }
+
+        const hasil = await response.json();
+        setSkill(hasil.data || []);
+      } catch (error) {
+        console.error("Gagal mengambil pengembangan skill:", error);
+      } finally {
+        setLoadingSkill(false);
+      }
+    };
+
+    ambilSkill();
+  }, []);
 
   return (
     <div className="min-h-screen bg-[#F3F6FC] text-[#1E293B]">
-      
-      
       {/* NAVBAR */}
       <nav className="sticky top-0 z-50 border-b border-[#BFDBFE] bg-white/95 px-4 backdrop-blur md:px-8 lg:px-10">
         <div className="relative flex min-h-20 items-center justify-between gap-3">
@@ -168,8 +178,6 @@ const galeri = [
         </div>
       </nav>
 
-
-
       {/* HERO */}
       <section
         id="beranda"
@@ -193,16 +201,17 @@ const galeri = [
             </h1>
 
             <p className="mt-6 max-w-xl text-base leading-7 text-gray-600">
-              Satu wadah terintegrasi untuk mendokumentasikan materi,
-              hasil karya, kegiatan, dan informasi hasil pelatihan guru
-              SMKN 1 Batam secara terstruktur dan mudah diakses.
+              Satu wadah terintegrasi untuk mendokumentasikan materi, hasil
+              karya, kegiatan, dan informasi hasil pelatihan guru SMKN 1 Batam
+              secara terstruktur dan mudah diakses.
             </p>
 
             <div className="mt-8 flex flex-wrap gap-4">
               <button
                 type="button"
                 onClick={onLogin}
-             className="rounded-lg bg-[#1D4ED8] px-7 py-3.5 font-semibold text-white shadow-md transition hover:bg-[#1E3A8A]"              >
+                className="rounded-lg bg-[#1D4ED8] px-7 py-3.5 font-semibold text-white shadow-md transition hover:bg-[#1E3A8A]"
+              >
                 Masuk Portal →
               </button>
 
@@ -237,7 +246,6 @@ const galeri = [
             <div className="mx-auto max-w-lg rounded-2xl border border-[#BFDBFE] bg-white p-5 shadow-xl">
               <div className="mb-4 flex items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
-                  
                   <div>
                     <p className="font-bold">Pelatihan Guru</p>
                     <p className="text-xs text-gray-500">
@@ -298,61 +306,59 @@ const galeri = [
         </div>
       </section>
 
-      
-{/* TENTANG */}
-<section
-  id="tentang"
-  className="scroll-mt-24 bg-[#F3F6FC] px-6 py-16 lg:px-16"
->
-  <div className="mx-auto max-w-4xl text-center">
-    <p className="mb-3 text-sm font-semibold text-[#2563EB]">
-      TENTANG EDUSHARE
-    </p>
+      {/* TENTANG */}
+      <section
+        id="tentang"
+        className="scroll-mt-24 bg-[#F3F6FC] px-6 py-16 lg:px-16"
+      >
+        <div className="mx-auto max-w-4xl text-center">
+          <p className="mb-3 text-sm font-semibold text-[#2563EB]">
+            TENTANG EDUSHARE
+          </p>
 
-    <h2 className="text-3xl font-bold leading-tight text-[#1E293B]">
-    
-    </h2>
+          <h2 className="text-3xl font-bold leading-tight text-[#1E293B]"></h2>
 
-    <p className="mx-auto mt-5 max-w-3xl leading-7 text-gray-600">
-     EDUSHARE hadir sebagai wadah digital untuk menyimpan, mengelola, dan membagikan hasil pelatihan guru SMKN 1 Batam dalam satu tempat.
-    </p>
+          <p className="mx-auto mt-5 max-w-3xl leading-7 text-gray-600">
+            EDUSHARE hadir sebagai wadah digital untuk menyimpan, mengelola, dan
+            membagikan hasil pelatihan guru SMKN 1 Batam dalam satu tempat.
+          </p>
 
-    <p className="mx-auto mt-4 max-w-3xl leading-7 text-gray-600">
-      Melalui EDUSHARE, guru dapat dengan mudah mengakses materi pelatihan, melihat dokumentasi kegiatan, serta menemukan berbagai hasil karya yang dikembangkan selama pelatihan. Dengan penyajian yang lebih terstruktur, setiap materi dan hasil karya dapat dimanfaatkan kembali untuk mendukung proses belajar mengajar
-    </p>
+          <p className="mx-auto mt-4 max-w-3xl leading-7 text-gray-600">
+            Melalui EDUSHARE, guru dapat dengan mudah mengakses materi
+            pelatihan, melihat dokumentasi kegiatan, serta menemukan berbagai
+            hasil karya yang dikembangkan selama pelatihan. Dengan penyajian
+            yang lebih terstruktur, setiap materi dan hasil karya dapat
+            dimanfaatkan kembali untuk mendukung proses belajar mengajar
+          </p>
 
-    <div className="mt-10 grid gap-5 text-left sm:grid-cols-2">
-      <div className="rounded-2xl border border-[#BFDBFE] bg-white p-6">
-        <div className="mb-3 text-3xl"></div>
-        <h3 className="text-lg font-bold text-[#1E293B]">
-          Dokumentasi Terpusat
-        </h3>
-        <p className="mt-2 text-sm leading-6 text-gray-600">
-          Materi, hasil karya, dan dokumentasi pelatihan tersusun
-          dalam satu website sehingga lebih mudah ditemukan.
-        </p>
-      </div>
+          <div className="mt-10 grid gap-5 text-left sm:grid-cols-2">
+            <div className="rounded-2xl border border-[#BFDBFE] bg-white p-6">
+              <div className="mb-3 text-3xl"></div>
+              <h3 className="text-lg font-bold text-[#1E293B]">
+                Dokumentasi Terpusat
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-gray-600">
+                Materi, hasil karya, dan dokumentasi pelatihan tersusun dalam
+                satu website sehingga lebih mudah ditemukan.
+              </p>
+            </div>
 
-      <div className="rounded-2xl border border-[#BFDBFE] bg-white p-6">
-        <div className="mb-3 text-3xl"></div>
-        <h3 className="text-lg font-bold text-[#1E293B]">
-          Mudah Diakses
-        </h3>
-        <p className="mt-2 text-sm leading-6 text-gray-600">
-          Guru dapat melihat kembali materi dan hasil pelatihan
-          sebagai referensi untuk kegiatan pembelajaran.
-        </p>
-      </div>
-    </div>
-  </div>
-</section>
-
+            <div className="rounded-2xl border border-[#BFDBFE] bg-white p-6">
+              <div className="mb-3 text-3xl"></div>
+              <h3 className="text-lg font-bold text-[#1E293B]">
+                Mudah Diakses
+              </h3>
+              <p className="mt-2 text-sm leading-6 text-gray-600">
+                Guru dapat melihat kembali materi dan hasil pelatihan sebagai
+                referensi untuk kegiatan pembelajaran.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
 
       {/* FITUR UTAMA */}
-      <section
-        id="fitur"
-        className="scroll-mt-20 bg-white px-6 py-20 lg:px-16"
-      >
+      <section id="fitur" className="scroll-mt-20 bg-white px-6 py-20 lg:px-16">
         <div className="mx-auto max-w-7xl">
           <SectionHeading
             eyebrow="FITUR EDUSHARE"
@@ -362,7 +368,6 @@ const galeri = [
 
           <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
             <FeatureCard
-          
               title="Materi Pelatihan"
               description="Mengakses slide, presentasi, modul, dan video pelatihan."
             />
@@ -411,200 +416,252 @@ const galeri = [
           <SectionHeading
             eyebrow="PUBLIKASI KARYA"
             title="Hasil Karya Guru"
-            description="Contoh kategori karya yang dapat dipublikasikan dan diapresiasi melalui EDUSHARE."
+            description="Berbagai hasil karya peserta pelatihan yang telah disetujui dan dipublikasikan melalui EDUSHARE."
           />
 
-          <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
-            {karya.map((item) => (
-              <article
-                key={item.judul}
-                className="overflow-hidden rounded-2xl border border-[#BFDBFE] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
-              >
-                <div className="h-40 overflow-hidden bg-[#F3F6FC]">
-  <img
-    src={item.gambar}
-    alt={item.judul}
-    className="h-full w-full object-cover"
-  />
-</div>
-                <div className="p-5">
-                  <p className="text-xs font-semibold uppercase tracking-wide text-[#2563EB]">
-                    {item.kategori}
-                  </p>
-                  <h3 className="mt-2 text-lg font-bold">{item.judul}</h3>
-                  <p className="mt-2 text-sm text-gray-500">
-                    Karya Peserta Pelatihan
-                  </p>
-                  <div className="mt-4 flex items-center justify-between border-t border-[#BFDBFE] pt-4">
-                    <span className="text-sm text-gray-600">
-                      ♡ {item.likes} suka
-                    </span>
-                    <span className="rounded-lg bg-[#FFF7ED] px-3 py-1.5 text-xs font-semibold text-[#C2410C]">
-                      Contoh karya
-                    </span>
-                  </div>
-                </div>
-              </article>
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-gray-500">
-            Data karya dan jumlah suka di atas masih berupa contoh tampilan.
-          </p>
+          {loadingKarya ? (
+            <div className="py-12 text-center text-sm text-gray-500">
+              Memuat hasil karya...
+            </div>
+          ) : karya.length === 0 ? (
+            <div className="rounded-2xl border border-[#BFDBFE] bg-white px-6 py-12 text-center">
+              <p className="font-semibold text-[#1E293B]">
+                Belum ada hasil karya yang dipublikasikan.
+              </p>
+              <p className="mt-2 text-sm text-gray-500">
+                Karya peserta yang telah disetujui admin akan tampil di sini.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {karya.map((item) => {
+                const ekstensi = (item.nama_file || "")
+                  .split(".")
+                  .pop()
+                  .toLowerCase();
+
+                const fileGambar = [
+                  "jpg",
+                  "jpeg",
+                  "png",
+                  "gif",
+                  "webp",
+                ].includes(ekstensi);
+
+                const fileVideo = ["mp4", "webm", "mov"].includes(ekstensi);
+
+                return (
+                  <article
+                    key={item.id}
+                    className="overflow-hidden rounded-2xl border border-[#BFDBFE] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                  >
+                    <div className="flex h-40 items-center justify-center overflow-hidden bg-[#DBEAFE]">
+                      {fileGambar ? (
+                        <img
+                          src={item.file_url}
+                          alt={item.judul}
+                          className="h-full w-full object-cover"
+                        />
+                      ) : fileVideo ? (
+                        <video
+                          src={item.file_url}
+                          controls
+                          className="h-full w-full object-cover"
+                        />
+                      ) : (
+                        <div className="text-center">
+                          <div className="text-5xl">📄</div>
+                          <p className="mt-2 text-sm font-semibold text-[#1D4ED8]">
+                            File {ekstensi.toUpperCase()}
+                          </p>
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="p-5">
+                      <p className="text-xs font-semibold uppercase tracking-wide text-[#2563EB]">
+                        Karya Peserta Pelatihan
+                      </p>
+
+                      <h3 className="mt-2 text-lg font-bold text-[#1E293B]">
+                        {item.judul}
+                      </h3>
+
+                      <p className="mt-2 text-sm text-gray-500">
+                        {item.nama_pemilik ||
+                          item.nama_peserta ||
+                          "Peserta Pelatihan"}
+                      </p>
+
+                      {item.deskripsi && (
+                        <p className="mt-2 text-sm leading-6 text-gray-600">
+                          {item.deskripsi}
+                        </p>
+                      )}
+
+                      <div className="mt-4 border-t border-[#BFDBFE] pt-4">
+                        <a
+                          href={item.file_url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center justify-center rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1E3A8A]"
+                        >
+                          Lihat Karya ↗
+                        </a>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          )}
         </div>
       </section>
 
-      
-
-{/* BERITA DAN AGENDA */}
-<section
-  id="berita"
-  className="scroll-mt-20 bg-white px-6 py-20 lg:px-16"
->
-  <div className="mx-auto max-w-7xl">
-    <SectionHeading
-      eyebrow="INFORMASI TERBARU"
-      title="Berita & Agenda Pelatihan"
-      description="Informasi berita, kegiatan, dan agenda pelatihan guru SMKN 1 Batam."
-    />
-
-    <div className="grid gap-6 md:grid-cols-2">
-      {berita.map((item) => (
-        <article
-          key={item.judul}
-          className="flex flex-col gap-4 rounded-2xl border border-[#BFDBFE] bg-[#F3F6FC] p-6 sm:flex-row"
-        >
-          
-          <div className="flex-1">
-            <span className="rounded-full bg-[#FFF7ED] px-3 py-1 text-xs font-semibold text-[#C2410C]">
-              {item.kategori}
-            </span>
-
-            <h3 className="mt-3 text-lg font-bold text-[#1E293B]">
-              {item.judul}
-            </h3>
-
-            {item.tanggal && (
-              <p className="mt-2 text-xs text-gray-500">
-                {item.tanggal}
-              </p>
-            )}
-
-            <p className="mt-2 text-sm leading-6 text-gray-600">
-              {item.deskripsi}
-            </p>
-
-            {item.link && (
-              <a
-                href={item.link}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1E3A8A]"
-              >
-                Baca Selengkapnya
-                <span>↗</span>
-              </a>
-            )}
-          </div>
-        </article>
-      ))}
-    </div>
-
-    <p className="mt-4 text-xs text-gray-500">
-      Berita pelatihan mengarah ke sumber asli SMKN 1 Batam.
-      Informasi agenda masih berupa contoh tampilan.
-    </p>
-  </div>
-</section>
-
-
-{/* GALERI KEGIATAN */}
-<section
-  id="galeri"
-  className="scroll-mt-20 bg-[#F3F6FC] px-6 py-20 lg:px-16"
->
-  <div className="mx-auto max-w-7xl">
-    <SectionHeading
-      eyebrow="DOKUMENTASI KEGIATAN"
-      title="Galeri Pelatihan"
-      description="Dokumentasi kegiatan pelatihan dan aktivitas berbagi pengalaman guru."
-    />
-
-    <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-      {galeri.map((item, index) => (
-        <article
-          key={item.judul}
-          className="overflow-hidden rounded-2xl border border-[#BFDBFE] bg-white"
-        >
-          {index === 0 ? (
-            <img
-              src="/pelatihan-guru.jpg"
-              alt={item.judul}
-              className="h-48 w-full object-cover"
-            />
-          ) : (
-            <div className="flex h-48 items-center justify-center bg-gradient-to-br from-[#DBEAFE] to-[#F3F6FC] text-5xl">
-<img
-  src={item.gambar}
-  alt={item.judul}
-  className="w-full h-full object-cover"
-/>            </div>
-          )}
-
-          <div className="p-4">
-            <h3 className="font-semibold text-[#1E293B]">
-              {item.judul}
-            </h3>
-            <p className="mt-1 text-xs text-gray-500">
-              Dokumentasi pelatihan guru
-            </p>
-          </div>
-        </article>
-      ))}
-    </div>
-
-    <p className="mt-4 text-xs text-gray-500">
-      Foto dan simbol merupakan contoh rancangan galeri.
-    </p>
-  </div>
-</section>
-
-      {/* TESTIMONI */}
+      {/* BERITA DAN AGENDA */}
       <section
-        id="testimoni"
+        id="berita"
         className="scroll-mt-20 bg-white px-6 py-20 lg:px-16"
       >
         <div className="mx-auto max-w-7xl">
           <SectionHeading
-            eyebrow="PENGALAMAN PESERTA"
-            title="Testimoni Peserta"
-            description="Tanggapan peserta dapat menjadi masukan untuk kegiatan pelatihan berikutnya."
+            eyebrow="INFORMASI TERBARU"
+            title="Berita & Agenda Pelatihan"
+            description="Informasi berita, kegiatan, dan agenda pelatihan guru SMKN 1 Batam."
           />
 
-          <div className="grid gap-6 md:grid-cols-2">
-            {testimoni.map((item) => (
-              <article
-                key={item.kutipan}
-                className="rounded-2xl border border-[#BFDBFE] bg-[#F3F6FC] p-7"
-              >
-                <div className="text-3xl text-[#2563EB]">“</div>
-                <p className="mt-2 leading-7 text-gray-600">
-                  {item.kutipan}
-                </p>
-                <div className="mt-6 flex items-center gap-3 border-t border-[#BFDBFE] pt-4">
-                  <div className="flex h-10 w-10 items-center justify-center rounded-full bg-[#DBEAFE] font-bold text-[#1D4ED8]">
-                    P
+          {loadingBerita ? (
+            <div className="py-12 text-center text-sm text-gray-500">
+              Memuat berita...
+            </div>
+          ) : berita.length === 0 ? (
+            <div className="rounded-2xl border border-[#BFDBFE] bg-[#F3F6FC] px-6 py-12 text-center">
+              <p className="font-semibold text-[#1E293B]">
+                Belum ada berita yang dipublikasikan.
+              </p>
+              <p className="mt-2 text-sm text-gray-500">
+                Berita yang telah dipublikasikan admin akan tampil di sini.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2">
+              {berita.map((item) => (
+                <article
+                  key={item.id}
+                  className="flex flex-col gap-4 rounded-2xl border border-[#BFDBFE] bg-[#F3F6FC] p-6 sm:flex-row"
+                >
+                  <div className="flex-1">
+                    <span className="rounded-full bg-[#FFF7ED] px-3 py-1 text-xs font-semibold text-[#C2410C]">
+                      {item.kategori || "Informasi"}
+                    </span>
+
+                    <h3 className="mt-3 text-lg font-bold text-[#1E293B]">
+                      {item.judul}
+                    </h3>
+
+                    {item.tanggal && (
+                      <p className="mt-2 text-xs text-gray-500">
+                        {new Date(item.tanggal).toLocaleDateString("id-ID", {
+                          day: "numeric",
+                          month: "long",
+                          year: "numeric",
+                          timeZone: "UTC",
+                        })}
+                      </p>
+                    )}
+
+                    <p className="mt-2 text-sm leading-6 text-gray-600">
+                      {item.deskripsi}
+                    </p>
+
+                    {item.link && (
+                      <a
+                        href={item.link}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-4 inline-flex items-center gap-2 rounded-lg bg-[#1D4ED8] px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-[#1E3A8A]"
+                      >
+                        Baca Selengkapnya
+                        <span>↗</span>
+                      </a>
+                    )}
                   </div>
-                  <div>
-                    <p className="font-semibold">{item.nama}</p>
-                    <p className="text-xs text-gray-500">{item.peran}</p>
+                </article>
+              ))}
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* GALERI KEGIATAN */}
+      <section
+        id="galeri"
+        className="scroll-mt-20 bg-[#F3F6FC] px-6 py-20 lg:px-16"
+      >
+        <div className="mx-auto max-w-7xl">
+          <SectionHeading
+            eyebrow="DOKUMENTASI KEGIATAN"
+            title="Galeri Pelatihan"
+            description="Dokumentasi kegiatan pelatihan dan aktivitas berbagi pengalaman guru."
+          />
+
+          {loadingGaleri ? (
+            <div className="py-12 text-center text-sm text-gray-500">
+              Memuat dokumentasi galeri...
+            </div>
+          ) : galeri.length === 0 ? (
+            <div className="rounded-2xl border border-[#BFDBFE] bg-white px-6 py-12 text-center">
+              <p className="font-semibold text-[#1E293B]">
+                Belum ada dokumentasi galeri.
+              </p>
+              <p className="mt-2 text-sm text-gray-500">
+                Dokumentasi kegiatan akan ditampilkan di sini.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
+              {galeri.map((item) => (
+                <article
+                  key={item.id}
+                  className="overflow-hidden rounded-2xl border border-[#BFDBFE] bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <div className="h-48 overflow-hidden bg-[#DBEAFE]">
+                    {item.tipe_file === "video" ? (
+                      <video
+                        src={item.file_url}
+                        controls
+                        className="h-full w-full object-cover"
+                      />
+                    ) : (
+                      <img
+                        src={item.file_url}
+                        alt={item.judul}
+                        className="h-full w-full object-cover"
+                      />
+                    )}
                   </div>
-                </div>
-              </article>
-            ))}
-          </div>
-          <p className="mt-4 text-xs text-gray-500">
-            Testimoni di atas merupakan contoh teks, bukan kutipan peserta terverifikasi.
-          </p>
+
+                  <div className="p-4">
+                    <h3 className="font-semibold text-[#1E293B]">
+                      {item.judul}
+                    </h3>
+
+                    {item.deskripsi && (
+                      <p className="mt-2 text-sm leading-6 text-gray-600">
+                        {item.deskripsi}
+                      </p>
+                    )}
+
+                    <span className="mt-3 inline-block rounded-full bg-[#DBEAFE] px-3 py-1 text-xs font-semibold text-[#1D4ED8]">
+                      {item.tipe_file === "video"
+                        ? "Video Dokumentasi"
+                        : "Foto Dokumentasi"}
+                    </span>
+                  </div>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 
@@ -620,23 +677,44 @@ const galeri = [
             description="Topik pembelajaran yang dapat mendukung peningkatan keterampilan dan kualitas pembelajaran."
           />
 
-          <div className="grid gap-6 md:grid-cols-3">
-            {skill.map((item) => (
-              <article
-                key={item.judul}
-                className="rounded-2xl border border-[#BFDBFE] bg-white p-6 transition hover:-translate-y-1 hover:shadow-md"
-              >
-                
-                <h3 className="text-lg font-bold">{item.judul}</h3>
-                <p className="mt-3 text-sm leading-6 text-gray-600">
-                  {item.deskripsi}
-                </p>
-              </article>
-            ))}
-          </div>
+          {loadingSkill ? (
+            <div className="py-12 text-center text-sm text-gray-500">
+              Memuat pengembangan skill...
+            </div>
+          ) : skill.length === 0 ? (
+            <div className="rounded-2xl border border-[#BFDBFE] bg-white px-6 py-12 text-center">
+              <p className="font-semibold text-[#1E293B]">
+                Belum ada pengembangan skill yang tersedia.
+              </p>
+              <p className="mt-2 text-sm text-gray-500">
+                Data pengembangan skill yang ditambahkan admin akan tampil di
+                sini.
+              </p>
+            </div>
+          ) : (
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {skill.map((item) => (
+                <article
+                  key={item.id}
+                  className="rounded-2xl border border-[#BFDBFE] bg-white p-6 transition hover:-translate-y-1 hover:shadow-md"
+                >
+                  <span className="inline-block rounded-full bg-[#DBEAFE] px-3 py-1 text-xs font-semibold text-[#1D4ED8]">
+                    {item.kategori}
+                  </span>
+
+                  <h3 className="mt-4 text-lg font-bold text-[#1E293B]">
+                    {item.judul}
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-6 text-gray-600">
+                    {item.deskripsi}
+                  </p>
+                </article>
+              ))}
+            </div>
+          )}
         </div>
       </section>
-
       {/* FOOTER */}
       <footer
         id="kontak"
@@ -646,8 +724,8 @@ const galeri = [
           <div>
             <h3 className="text-xl font-bold">EDUSHARE</h3>
             <p className="mt-2 max-w-lg text-sm leading-6 text-[#DBEAFE]">
-              Website dokumentasi dan publikasi hasil pelatihan guru
-              SMKN 1 Batam.
+              Website dokumentasi dan publikasi hasil pelatihan guru SMKN 1
+              Batam.
             </p>
             <a
               href="#beranda"
@@ -657,42 +735,32 @@ const galeri = [
             </a>
           </div>
 
-          
-<div className="md:text-right">
-  <p className="text-sm font-semibold text-[#DBEAFE]">
-    Kontak Pengelola
-  </p>
+          <div className="md:text-right">
+            <p className="text-sm font-semibold text-[#DBEAFE]">
+              Kontak Pengelola
+            </p>
 
-  <p className="mt-3 text-sm">
-    🏫 SMKN 1 Batam
-  </p>
+            <p className="mt-3 text-sm">🏫 SMKN 1 Batam</p>
 
-  <p className="mt-2 text-sm">
-    ✉️ admin@edushare.test
-  </p>
+            <p className="mt-2 text-sm">✉️ admin@edushare.test</p>
 
-  <p className="mt-2 text-sm">
-    📞 0812-3456-7890
-  </p>
+            <p className="mt-2 text-sm">📞 0812-3456-7890</p>
 
-  <p className="mt-2 text-sm text-[#DBEAFE]">
-    Senin–Jumat, 08.00–16.00 WIB
-  </p>
+            <p className="mt-2 text-sm text-[#DBEAFE]">
+              Senin–Jumat, 08.00–16.00 WIB
+            </p>
 
-  <p className="mt-2 text-xs text-[#DBEAFE]">
-  </p>
+            <p className="mt-2 text-xs text-[#DBEAFE]"></p>
 
-  <p className="mt-6 text-xs text-[#DBEAFE]">
-    © 2026 EDUSHARE — SMKN 1 Batam
-  </p>
-</div>
-
+            <p className="mt-6 text-xs text-[#DBEAFE]">
+              © 2026 EDUSHARE — SMKN 1 Batam
+            </p>
+          </div>
         </div>
       </footer>
     </div>
   );
 }
-
 
 function NavLink({ href, children }) {
   return (
@@ -704,7 +772,6 @@ function NavLink({ href, children }) {
     </a>
   );
 }
-
 
 function SectionHeading({ eyebrow, title, description }) {
   return (
@@ -722,18 +789,12 @@ function SectionHeading({ eyebrow, title, description }) {
   );
 }
 
-
-
 function FeatureCard({ title, description }) {
   return (
     <article className="rounded-2xl border border-[#BFDBFE] bg-[#F3F6FC] p-6 transition hover:-translate-y-1 hover:border-[#93C5FD] hover:shadow-md">
-      <h3 className="text-lg font-bold text-[#1E293B]">
-        {title}
-      </h3>
+      <h3 className="text-lg font-bold text-[#1E293B]">{title}</h3>
 
-      <p className="mt-3 text-sm leading-6 text-gray-600">
-        {description}
-      </p>
+      <p className="mt-3 text-sm leading-6 text-gray-600">{description}</p>
     </article>
   );
 }
