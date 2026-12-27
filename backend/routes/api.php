@@ -69,7 +69,7 @@ Route::middleware('auth:api')->group(function () {
     Route::get('/hasil-karya/{id}/download', [HasilKaryaController::class, 'download']);
     Route::put('/hasil-karya/{id}/status', [HasilKaryaController::class, 'updateStatus']);
     Route::delete('/hasil-karya/{id}', [HasilKaryaController::class, 'destroy']);
-
+    Route::post('/hasil-karya/{id}/like', [HasilKaryaController::class, 'toggleLike']);
     
     // EVALUASI PELATIHAN
     Route::post('/evaluasi-pelatihan', [EvaluasiPelatihanController::class, 'store']);

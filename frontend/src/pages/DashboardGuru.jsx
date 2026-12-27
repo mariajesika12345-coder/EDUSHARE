@@ -223,10 +223,10 @@ function Beranda({ nama, terdaftar, setView, jumlahKarya }) {
   ];
 
   const aksesCepat = [
-  { key: "pelatihan", label: "Daftar pelatihan", icon: CalendarDays },
-  { key: "evaluasi", label: "Isi evaluasi", icon: ClipboardCheck },
-  { key: "sertifikat", label: "Lihat sertifikat", icon: Award },
-];
+    { key: "pelatihan", label: "Daftar pelatihan", icon: CalendarDays },
+    { key: "evaluasi", label: "Isi evaluasi", icon: ClipboardCheck },
+    { key: "sertifikat", label: "Lihat sertifikat", icon: Award },
+  ];
 
   return (
     <>
@@ -457,7 +457,8 @@ function Pelatihan() {
               {pelatihanAktif.judul}
             </h2>
             <p className="mt-2 text-sm text-storm-600">
-              Pelatihan telah selesai. Silakan akses materi dan unggah hasil karya.
+              Pelatihan telah selesai. Silakan akses materi dan unggah hasil
+              karya.
             </p>
           </div>
 
@@ -473,7 +474,7 @@ function Pelatihan() {
         </div>
       )}
 
-     {pelatihanAktif ? null : loading ? (
+      {pelatihanAktif ? null : loading ? (
         <EmptyState pesan="Sedang mengambil data pelatihan..." />
       ) : error ? (
         <EmptyState pesan={error} />
@@ -482,7 +483,7 @@ function Pelatihan() {
       ) : (
         <div className="grid grid-cols-1 gap-4 min-[601px]:grid-cols-2 min-[1025px]:grid-cols-3">
           {daftarPelatihan.map((p) => {
-           const selesai = String(p.status).trim().toLowerCase() === "selesai";
+            const selesai = String(p.status).trim().toLowerCase() === "selesai";
             const sudahDaftar = terdaftarLokal.includes(p.id);
 
             return (
@@ -510,75 +511,75 @@ function Pelatihan() {
                 </p>
 
                 {selesai ? (
-  <button
-    type="button"
-    onClick={() => setPelatihanAktif(p)}
-    className={`${btnPrimary} mt-5 w-full`}
-  >
-    Lihat Materi & Unggah Karya
-  </button>
-) : (
-  <button
-    type="button"
-    disabled={sudahDaftar}
-    onClick={() => {
-      setPelatihanDipilih(p);
-      setPesan("");
-    }}
-    className={`${btnPrimary} mt-5 w-full`}
-  >
-    {sudahDaftar ? "Sudah terdaftar" : "Daftar Pelatihan"}
-  </button>
-)}
+                  <button
+                    type="button"
+                    onClick={() => setPelatihanAktif(p)}
+                    className={`${btnPrimary} mt-5 w-full`}
+                  >
+                    Lihat Materi & Unggah Karya
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={sudahDaftar}
+                    onClick={() => {
+                      setPelatihanDipilih(p);
+                      setPesan("");
+                    }}
+                    className={`${btnPrimary} mt-5 w-full`}
+                  >
+                    {sudahDaftar ? "Sudah terdaftar" : "Daftar Pelatihan"}
+                  </button>
+                )}
               </Card>
             );
           })}
         </div>
       )}
 
-     {pelatihanDipilih && (
-  <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
-    <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-      <div className="mb-5">
-        <h3 className="text-lg font-bold text-storm-800">
-          Konfirmasi Pendaftaran
-        </h3>
-        <p className="mt-2 text-sm text-storm-600">
-          Apakah kamu yakin ingin mendaftar pada pelatihan berikut?
-        </p>
-        <p className="mt-3 rounded-lg bg-storm-50 p-3 font-semibold text-storm-800">
-          {pelatihanDipilih.judul}
-        </p>
-      </div>
+      {pelatihanDipilih && (
+        <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/40 p-4">
+          <div className="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
+            <div className="mb-5">
+              <h3 className="text-lg font-bold text-storm-800">
+                Konfirmasi Pendaftaran
+              </h3>
+              <p className="mt-2 text-sm text-storm-600">
+                Apakah kamu yakin ingin mendaftar pada pelatihan berikut?
+              </p>
+              <p className="mt-3 rounded-lg bg-storm-50 p-3 font-semibold text-storm-800">
+                {pelatihanDipilih.judul}
+              </p>
+            </div>
 
-      {pesan && (
-        <p className="mb-4 rounded-lg bg-storm-50 p-3 text-sm text-storm-700">
-          {pesan}
-        </p>
+            {pesan && (
+              <p className="mb-4 rounded-lg bg-storm-50 p-3 text-sm text-storm-700">
+                {pesan}
+              </p>
+            )}
+
+            <div className="flex gap-3">
+              <button
+                type="button"
+                onClick={tutupForm}
+                disabled={mengirim}
+                className={`${btnOutline} flex-1`}
+              >
+                Batal
+              </button>
+
+              <button
+                type="button"
+                onClick={kirimPendaftaran}
+                disabled={mengirim}
+                className={`${btnPrimary} flex-1`}
+              >
+                {mengirim ? "Mendaftar..." : "Ya, Daftar"}
+              </button>
+            </div>
+          </div>
+        </div>
       )}
-
-      <div className="flex gap-3">
-        <button
-          type="button"
-          onClick={tutupForm}
-          disabled={mengirim}
-          className={`${btnOutline} flex-1`}
-        >
-          Batal
-        </button>
-
-        <button
-          type="button"
-          onClick={kirimPendaftaran}
-          disabled={mengirim}
-          className={`${btnPrimary} flex-1`}
-        >
-          {mengirim ? "Mendaftar..." : "Ya, Daftar"}
-        </button>
-      </div>
-    </div>
-  </div>
-)}
     </>
   );
 }
@@ -638,7 +639,6 @@ function Materi() {
 
   return (
     <>
-    
       <SectionTitle
         title="Materi Pelatihan"
         desc="Akses slide, modul, dan video pembelajaran."
@@ -677,7 +677,7 @@ function Materi() {
         </div>
       </div>
 
-   {loading ? (
+      {loading ? (
         <EmptyState pesan="Sedang mengambil data materi..." />
       ) : error ? (
         <EmptyState pesan={error} />
@@ -1007,9 +1007,7 @@ function HasilKarya() {
                     )}
                   </div>
 
-                  <Badge tone={warnaStatus(item.status)}>
-                    {item.status}
-                  </Badge>
+                  <Badge tone={warnaStatus(item.status)}>{item.status}</Badge>
                 </div>
 
                 {item.catatan_admin && (
@@ -1030,7 +1028,43 @@ function HasilKarya() {
 function PublikasiKarya({ daftar }) {
   const [folderAktif, setFolderAktif] = useState(null);
   const [pencarian, setPencarian] = useState("");
+  const [likeData, setLikeData] = useState({});
+  const [likeLoading, setLikeLoading] = useState({});
+  const handleLike = async (item) => {
+    if (likeLoading[item.id]) return;
 
+    try {
+      setLikeLoading((prev) => ({ ...prev, [item.id]: true }));
+
+      const token = sessionStorage.getItem("edushare_token");
+
+      const response = await fetch(`${API_URL}/hasil-karya/${item.id}/like`, {
+        method: "POST",
+        headers: {
+          Accept: "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+      });
+
+      const hasil = await response.json();
+
+      if (!response.ok) {
+        throw new Error(hasil.message || "Gagal memberikan Like.");
+      }
+
+      setLikeData((prev) => ({
+        ...prev,
+        [item.id]: {
+          is_liked: hasil.is_liked,
+          likes_count: hasil.likes_count,
+        },
+      }));
+    } catch (error) {
+      alert(error.message || "Terjadi kesalahan saat memberikan Like.");
+    } finally {
+      setLikeLoading((prev) => ({ ...prev, [item.id]: false }));
+    }
+  };
   // Mengelompokkan karya berdasarkan nama peserta
   const daftarFolder = Object.values(
     daftar.reduce((hasil, item) => {
@@ -1199,6 +1233,33 @@ function PublikasiKarya({ daftar }) {
 
                     <td className="px-3 py-4">
                       <div className="flex justify-end gap-2">
+                        {/* Tombol Like */}
+                        <button
+                          type="button"
+                          onClick={() => handleLike(item)}
+                          disabled={!!likeLoading[item.id]}
+                          title={
+                            (likeData[item.id]?.is_liked ?? item.is_liked)
+                              ? "Batalkan Like"
+                              : "Sukai karya"
+                          }
+                          className={`rounded-lg p-2 transition ${
+                            (likeData[item.id]?.is_liked ?? item.is_liked)
+                              ? "bg-pink-50 text-pink-600"
+                              : "text-storm-500 hover:bg-pink-50 hover:text-pink-600"
+                          } disabled:opacity-50`}
+                        >
+                          <Heart
+                            size={18}
+                            className={
+                              (likeData[item.id]?.is_liked ?? item.is_liked)
+                                ? "fill-current"
+                                : ""
+                            }
+                          />
+                        </button>
+
+                        {/* Tombol Lihat */}
                         <button
                           type="button"
                           onClick={() => bukaFile(item)}
@@ -1208,6 +1269,7 @@ function PublikasiKarya({ daftar }) {
                           <Eye size={18} />
                         </button>
 
+                        {/* Tombol Download */}
                         <button
                           type="button"
                           onClick={() => bukaFile(item, true)}
@@ -1309,7 +1371,6 @@ function PublikasiKarya({ daftar }) {
   );
 }
 
-
 // SERTIFIKAT
 function Sertifikat() {
   const [daftarSertifikat, setDaftarSertifikat] = useState([]);
@@ -1338,14 +1399,10 @@ function Sertifikat() {
         const hasil = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            hasil.message || "Gagal mengambil data sertifikat."
-          );
+          throw new Error(hasil.message || "Gagal mengambil data sertifikat.");
         }
 
-        const data = Array.isArray(hasil)
-          ? hasil
-          : hasil.data || [];
+        const data = Array.isArray(hasil) ? hasil : hasil.data || [];
 
         if (aktif) {
           setDaftarSertifikat(data);
@@ -1380,14 +1437,12 @@ function Sertifikat() {
             Accept: "application/pdf",
             Authorization: `Bearer ${token}`,
           },
-        }
+        },
       );
 
       if (!response.ok) {
         const hasil = await response.json().catch(() => ({}));
-        throw new Error(
-          hasil.message || "Sertifikat gagal diunduh."
-        );
+        throw new Error(hasil.message || "Sertifikat gagal diunduh.");
       }
 
       const blob = await response.blob();
@@ -1412,14 +1467,11 @@ function Sertifikat() {
   const formatTanggal = (tanggal) => {
     if (!tanggal) return "-";
 
-    return new Date(`${tanggal}T00:00:00`).toLocaleDateString(
-      "id-ID",
-      {
-        day: "numeric",
-        month: "long",
-        year: "numeric",
-      }
-    );
+    return new Date(`${tanggal}T00:00:00`).toLocaleDateString("id-ID", {
+      day: "numeric",
+      month: "long",
+      year: "numeric",
+    });
   };
 
   return (
@@ -1467,9 +1519,7 @@ function Sertifikat() {
                 className={`${btnPrimary} w-full sm:w-auto`}
               >
                 <Download size={16} />
-                {mengunduh === item.id
-                  ? "Mengunduh..."
-                  : "Unduh Sertifikat"}
+                {mengunduh === item.id ? "Mengunduh..." : "Unduh Sertifikat"}
               </button>
             </Card>
           ))}
@@ -1850,8 +1900,6 @@ function Evaluasi() {
   );
 }
 
-
-
 function Testimoni() {
   const [isi, setIsi] = useState("");
   const [daftar, setDaftar] = useState([]);
@@ -1927,8 +1975,8 @@ function Testimoni() {
       if (!response.ok) {
         throw new Error(
           hasil.errors?.isi?.[0] ||
-          hasil.message ||
-          "Gagal mengirim testimoni."
+            hasil.message ||
+            "Gagal mengirim testimoni.",
         );
       }
 
@@ -2003,10 +2051,7 @@ function Testimoni() {
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           {daftar.map((item) => (
             <Card key={item.id}>
-              <MessageSquareQuote
-                size={24}
-                className="text-storm-500"
-              />
+              <MessageSquareQuote size={24} className="text-storm-500" />
               <p className="mt-3 text-sm leading-6 text-storm-600">
                 “{item.isi}”
               </p>
@@ -2021,7 +2066,7 @@ function Testimoni() {
   );
 }
 
- // PENGEMBANGAN SKILL
+// PENGEMBANGAN SKILL
 function PengembanganSkill() {
   const [skillData, setSkillData] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -2048,9 +2093,7 @@ function PengembanganSkill() {
         const hasil = await response.json();
 
         if (!response.ok) {
-          throw new Error(
-            hasil.message || "Gagal mengambil informasi skill."
-          );
+          throw new Error(hasil.message || "Gagal mengambil informasi skill.");
         }
 
         setSkillData(hasil.data || []);
@@ -2123,9 +2166,7 @@ function PengembanganSkill() {
           {pesan}
         </div>
       ) : skillData.length === 0 ? (
-        <EmptyState
-          pesan="Informasi pengembangan skill belum tersedia. Silakan kunjungi kembali halaman ini setelah Admin menambahkan informasi baru."
-        />
+        <EmptyState pesan="Informasi pengembangan skill belum tersedia. Silakan kunjungi kembali halaman ini setelah Admin menambahkan informasi baru." />
       ) : (
         <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">
           {skillData.map((item, index) => (
@@ -2170,7 +2211,6 @@ function PengembanganSkill() {
     </>
   );
 }
-
 
 // DASHBOARD GURU
 export default function DashboardGuru({ onLogout }) {

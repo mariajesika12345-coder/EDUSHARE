@@ -10,13 +10,57 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use ZipArchive;
+use App\Models\HasilKaryaLike;
 
 class HasilKaryaController extends Controller
 {
+   // GURU MEMBERIKAN ATAU MEMBATALKAN LIKE PADA KARYA.
+public function toggleLike(Request $request, $id)
+{
+    abort_unless(
+        $request->user()->role === 'guru',
+        403,
+        'Hanya guru yang dapat menyukai karya.'
+    );
+
+    $karya = HasilKarya::findOrFail($id);
+
+    abort_unless(
+        $karya->status === 'Disetujui',
+        422,
+        'Karya ini belum dapat disukai.'
+    );
+
+    $like = HasilKaryaLike::where('hasil_karya_id', $karya->id)
+        ->where('user_id', $request->user()->id)
+        ->first();
+
+    if ($like) {
+        $like->delete();
+        $isLiked = false;
+        $message = 'Like berhasil dibatalkan.';
+    } else {
+        HasilKaryaLike::create([
+            'hasil_karya_id' => $karya->id,
+            'user_id' => $request->user()->id,
+        ]);
+
+        $isLiked = true;
+        $message = 'Karya berhasil disukai.';
+    }
+
+    return response()->json([
+        'success' => true,
+        'message' => $message,
+        'is_liked' => $isLiked,
+        'likes_count' => $karya->likes()->count(),
+    ]);
+} 
 // HASIL KARYA YANG SUDAH DISETUJUI UNTUK LANDING PAGE
 public function publicIndex()
 {
     $karya = HasilKarya::with('user:id,name')
+    ->withCount('likes')
         ->where('status', 'Disetujui')
         ->latest()
         ->get()
@@ -38,8 +82,13 @@ public function publicIndex()
     // ADMIN MELIHAT SEMUA KARYA, GURU MELIHAT KARYA UNTUK VERIFIKASI.
     public function index(Request $request)
     {
-        $query = HasilKarya::with('user:id,name');
-
+$query = HasilKarya::with('user:id,name')
+    ->withCount('likes')
+    ->withExists([
+        'likes as is_liked' => function ($query) use ($request) {
+            $query->where('user_id', $request->user()->id);
+        },
+    ]);
         if ($request->user()->role !== 'admin') {
             $query->whereIn('status', [
                 'Menunggu verifikasi',

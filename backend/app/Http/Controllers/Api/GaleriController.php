@@ -113,8 +113,7 @@ class GaleriController extends Controller
 
             $pathBaru = $file->store('galeri', 'public');
 
-            Storage::disk('public')->delete($galeri->file);
-
+$galeri->file_url = asset('storage/' . $pathBaru);
             $galeri->file = $pathBaru;
             $galeri->tipe_file = $tipeFile;
         } elseif (isset($validated['tipe_file'])) {
