@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 
-const API_URL = "http://127.0.0.1:8000/api";
+import { API_URL } from "../config";
 import {
   LayoutDashboard,
   CalendarDays,

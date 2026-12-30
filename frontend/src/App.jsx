@@ -12,6 +12,7 @@ import LoginGuru from "./pages/LoginGuru";
 import DashboardGuru from "./pages/DashboardGuru";
 import DashboardAdmin from "./pages/DashboardAdmin";
 import RegisterGuru from "./pages/RegisterGuru";
+import { API_URL } from "./config";
 
 // Proteksi halaman berdasarkan role pengguna
 function ProtectedRoute({ allowedRole, children }) {
@@ -30,7 +31,7 @@ function AppContent() {
 
   const handleLogin = async ({ email, password }) => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/login", {
+      const response = await fetch(`${API_URL}/login`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -76,7 +77,7 @@ function AppContent() {
   // Register pengguna
   const handleRegister = async (formData) => {
     try {
-      const response = await fetch("http://127.0.0.1:8000/api/register", {
+      const response = await fetch(`${API_URL}/register`, {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -103,7 +104,7 @@ function AppContent() {
 
     try {
       if (token) {
-        await fetch("http://127.0.0.1:8000/api/logout", {
+        await fetch(`${API_URL}/logout`, {
           method: "POST",
           headers: {
             Accept: "application/json",
