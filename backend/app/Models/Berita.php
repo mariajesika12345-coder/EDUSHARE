@@ -15,4 +15,14 @@ class Berita extends Model
         'link',
         'status',
     ];
+<<<<<<< Updated upstream
+=======
+
+    protected function casts(): array
+    {
+        return [
+            'tanggal' => 'date',
+        ];
+    }
+>>>>>>> Stashed changes
 }
